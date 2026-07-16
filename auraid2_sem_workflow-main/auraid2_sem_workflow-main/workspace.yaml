@@ -1,0 +1,74 @@
+{
+  "id": "sem-collect-v3",
+  "title": "Converted SEM Collection Workflow",
+  "version": "0.1.0",
+  "entrypoint": "workflows.sem_collect:SemCollectWorkflow",
+  "runtime": {
+    "gui_endpoint": "http://127.0.0.1:8765",
+    "artifact_dir": "runs"
+  },
+  "python": {
+    "paths": [
+      ".",
+      "workflows",
+      "workflow_lib"
+    ],
+    "requirements": [
+      "opencv-python",
+      "pillow",
+      "numpy"
+    ]
+  },
+  "regions": {
+    "sem_main_image": [0.106, 0.079, 0.585, 0.841],
+    "capture_compare": [0.105, 0.076, 0.583, 0.926]
+  },
+  "controls": {
+    "auto_focus_button": [0.943, 0.498, 0.966, 0.527],
+    "mag_dropdown": [0.233, 0.896, 0.243, 0.906],
+    "mag_10000": [0.235, 0.831, 0.251, 0.839],
+    "se_mode_button": [0.056, 0.059, 0.086, 0.069],
+    "se_low_gain": [0.684, 0.422, 0.718, 0.439],
+    "se_slider_start": [0.742, 0.420, 0.745, 0.431],
+    "se_slider_center": [0.812, 0.420, 0.817, 0.420],
+    "focus_control": [0.732, 0.525, 0.735, 0.533],
+    "capture_button": [0.943, 0.463, 0.992, 0.488],
+    "save_button": [0.991, 0.090, 0.991, 0.090],
+    "confirm_button": [0.580, 0.580, 0.609, 0.602],
+    "video_mode_button": [0.942, 0.431, 0.993, 0.459]
+  },
+  "defaults": {
+    "sample_retry_max": 5,
+    "require_sample_found": false,
+    "navigation_sample_center": [0.811, 0.195],
+    "navigation_sample_radius": 0.01,
+    "target_magnification": 10000,
+    "sample_threshold_value": 110,
+    "sample_min_contour_area": 100,
+    "sample_top_n": 5,
+    "assume_image_clear": false,
+    "after_navigation_wait_s": 5.0,
+    "after_click_wait_s": 2.0,
+    "auto_focus_initial_wait_s": 1.0,
+    "auto_focus_check_interval_s": 1.0,
+    "autofocus_timeout_s": 300.0,
+    "image_stabilize_wait_s": 1.0,
+    "se_slider_current_x": 0.815,
+    "se_slider_y": 0.425,
+    "se_step_size": 0.0015,
+    "se_adjustment_max": 30,
+    "se_over_threshold": 200,
+    "se_over_ratio": 0.3,
+    "se_under_threshold": 90,
+    "se_under_ratio": 0.3,
+    "focus_scroll_steps": 500,
+    "focus_max_iterations": 50,
+    "focus_algorithm": 2,
+    "after_capture_click_wait_s": 2.0,
+    "capture_wait_iterations": 300,
+    "capture_poll_interval_s": 1.0,
+    "after_capture_done_wait_s": 2.0,
+    "after_save_click_wait_s": 2.0,
+    "after_video_mode_wait_s": 2.0
+  }
+}
