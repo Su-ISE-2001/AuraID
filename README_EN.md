@@ -1,8 +1,8 @@
-# AuraID
+# AuraID-SEM
 
 [中文](README.md)
 
-AuraID is a workflow toolkit for scanning electron microscope (SEM) desktop automation. Built on the AuraID2 v3 architecture, it separates GUI control, workflow orchestration, and device-specific scripts into distinct layers.
+AuraID-SEM is a workflow toolkit for scanning electron microscope (SEM) desktop automation. Built on the AuraID2 v3 architecture, it separates GUI control, workflow orchestration, and device-specific scripts into distinct layers.
 
 ## Branches
 
