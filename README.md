@@ -1,8 +1,8 @@
-# AuraID
+# AuraID-SEM
 
 [English](README_EN.md)
 
-AuraID 是一套面向扫描电镜（SEM）桌面自动化的工作流工具集，基于 AuraID2 v3 架构，将 GUI 控制、工作流编排与业务脚本分层解耦。
+AuraID-SEM 是一套面向扫描电镜（SEM）桌面自动化的工作流工具集，基于 AuraID2 v3 架构，将 GUI 控制、工作流编排与业务脚本分层解耦。
 
 ## 分支说明
 
