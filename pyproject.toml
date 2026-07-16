@@ -1,0 +1,8 @@
+[project]
+name = "auraid2-workflow-sdk"
+version = "0.1.0"
+description = "AuraID2 v3 Python workflow SDK and runner"
+requires-python = ">=3.10"
+
+[tool.setuptools]
+packages = ["auraid2_workflow_sdk"]
