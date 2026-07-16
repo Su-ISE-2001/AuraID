@@ -1,0 +1,45 @@
+{
+  "id": "zeiss-powder-ct",
+  "title": "ZEISS Xradia Versa Powder CT Workflow",
+  "version": "0.1.0",
+  "entrypoint": "workflows.main:CtPowderWorkflow",
+  "runtime": {
+    "gui_endpoint": "http://127.0.0.1:8765",
+    "artifact_dir": "runs"
+  },
+  "python": {
+    "paths": [
+      ".",
+      "workflows",
+      "workflow_lib"
+    ],
+    "requirements": [
+      "numpy",
+      "opencv-python",
+      "pillow",
+      "pyautogui",
+      "openpyxl",
+      "requests",
+      "torch",
+      "transformers",
+      "sentencepiece"
+    ]
+  },
+  "defaults": {
+    "legacy_script": "ZEISSpowder_step17czy.py"
+  },
+  "agent": {
+    "api_base": "http://118.145.32.160:21280/v1",
+    "model": "Qwen3.6-27B",
+    "enabled": true,
+    "timeout_s": 300,
+    "temperature": 0.2,
+    "max_tokens": 1024,
+    "enable_thinking": true,
+    "gui_control_enabled": true,
+    "gui_max_correction_norm": 0.15,
+    "gui_min_confidence": 0.55,
+    "gui_allow_large_correction": false,
+    "gui_abort_on_unsafe": true
+  }
+}

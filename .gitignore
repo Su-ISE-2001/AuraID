@@ -45,6 +45,12 @@ htmlcov/
 
 # Workflow run outputs (generated)
 runs/
+output/
+outputs/
+debug_zeiss_run/
+agent_artifacts/
+save_zeiss_powder/
+logs/
 
 # Jupyter
 .ipynb_checkpoints/
