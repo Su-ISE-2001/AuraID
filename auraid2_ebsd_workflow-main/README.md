@@ -1,0 +1,125 @@
+# AuraID2 EBSD 采集 Workflow
+
+本项目将 Apreo 与 xTALView 上的 EBSD 采集规程实现为 AuraID2 v3 Python workflow。
+流程已经编码，但默认保持硬件动作关闭；样品参数、UI 坐标校准和少量尚未标注的弹窗坐标
+补齐前，预检会在任何 GUI 动作之前安全终止。当前版本是操作员辅助流程，不是无人值守硬件控制。
+
+## 已实现流程
+
+1. 打开 EBSD mode，选择 `Flat Region`、`Edge1`、`Edge2` 或
+   `Pre-tilted Region`，然后执行 `Go To`。
+2. 设置导航倍率、电压和电流，默认分别为 `300×`、`10.00 kV`、`3.2 nA`。
+3. 保存正视图、俯视图和两个探测器视图；可按 0/90/180/270 度旋转俯视图作为对齐证据，
+   并在已确认播放状态后双击指定视图坐标移动样品台。
+4. 点击 `Link Z to FWD`，保存 Stage Z 截图，并要求确认值位于 13–15 mm。
+5. 点击 Position 下的 EBSD，确认 `Move to EBSD position` 对话框。
+6. 将倍率设置为最终样品倍率的两倍（默认 `1200×`），按 `F9` 自动曝光；连续保存
+   探测器视图1并通过 Laplacian 清晰度搜索 WD，之后恢复最终倍率（默认 `600×`）并启用
+   Tilt Correction。
+7. 进入 Live Points Inspection，添加配置的全部材质。
+8. 进入 Map Acquisition，右键地图选择 Full-screen map，选择 Fixed Map Size，设置 Step
+   Size（默认 `500 nm`），保存 Total Acquisition Time 截图并启动采集。
+9. 按现场录入的采集时长加安全缓冲等待，并要求操作员确认处理完成。
+10. 使用采集开始前预留的同一个时间戳和样品名称分别导出 ANG 与 HDF5，拒绝覆盖并验证
+    新文件存在且非空。
+
+每个阶段都有 trace span、状态记录和 checkpoint；运行产物写入 `runs/<run_id>/`。
+
+## 安全入口
+
+- `describe`：离线列出流程阶段和所有未满足的预检条件，不接触 GUI。
+- `smoke`：只检查 GUI Runtime 并保存已配置区域截图，不点击界面。
+- `preflight`：验证全部参数、坐标和 1920×1200 布局；不点击软件控件或移动硬件，但操作员
+  辅助模式会按提示执行窗口回切和截图。
+- `run`：只有预检完全通过后才执行完整采集流程。
+
+离线查看当前缺项：
+
+```powershell
+cd C:\Users\Howmu\code\AuraID\auraid2_ebsd_workflow-main
+& C:\Users\Howmu\.conda\envs\AuraID\python.exe run_workflow.py `
+  --workspace workspace.yaml `
+  --entry describe
+```
+
+## 运行前必须填写
+
+在 `workspace.yaml` 的 `defaults` 中填写：
+
+- `sample_name`：样品名；
+- `region`：四个允许 Region 之一；
+- `material_phases`：需要加入的材质名称；
+- `navigation.x/y`：目标在所选移动视图内的归一化坐标；
+- `export.directory`：预先创建的可写导出目录；工作流不会在采集结束后才临时创建目录；
+- `operator_input_enabled: true`；
+- `operator_refocus_mode: target_then_terminal_alt_tab`；
+- `xtalview_foreground_mode: operator_assisted`；
+- 运行中根据现场提示确认 EBSD mode 与 Tilt Correction 当前状态；代码只在操作员回答
+  `no` 时点击相应开关，避免失败重跑时使用过期状态反向切换；
+- 标定 WD 滚轮方向、步长、搜索范围与清晰度阈值后，填写 `focus` 参数并将
+  `focus.parameters_calibrated` 设为 `true`；
+- 完成所有控件的实机坐标核验后，才将 `ui_calibration_confirmed` 设为 `true`；
+- 最后才将 `hardware_actions_enabled` 设为 `true`。
+
+当前 SDK 没有 OCR、窗口控件树或真实视觉 Agent 后端，因此运行时会要求操作员现场确认 Apreo/
+xTALView 前台状态、播放状态、Stage Z、Active Phases、Total Acquisition Time 和采集完成状态。
+每次提示都必须先将提示所指的软件置于前台，再**直接**切回启动 workflow 的终端输入；提交后代码
+使用一次 `Alt+Tab` 返回该软件。中间不要切换到其他窗口，否则绝对坐标可能落到错误应用上。
+`confirmed_stage_z_mm` 和 `total_acquisition_time_s` 可保留为审计配置，但当前安全运行仍使用现场输入。
+Stage Z 的配置范围只能在硬安全窗 `13–15 mm` 内进一步缩窄，不能扩大。Go To、双击样品定位和
+Move to EBSD position 在固定等待后还必须由操作员确认移动完成，后续步骤才会执行。
+
+当前没有跨进程 `resume`。每次 `run` 都会要求确认这是一次新的完整采集；失败或中断后，应先将
+Apreo/xTALView 恢复到已知、空闲的安全状态，再明确启动新运行，不能直接把旧运行从头重放。
+
+全部预检项、坐标标定和 Runtime dry-run 验证完成后，完整入口为：
+
+```powershell
+cd C:\Users\Howmu\code\AuraID\auraid2_ebsd_workflow-main
+& C:\Users\Howmu\.conda\envs\AuraID\python.exe run_workflow.py `
+  --workspace workspace.yaml `
+  --entry run
+```
+
+当前仓库默认配置不会通过该入口；不要为了消除报错而在未校准时打开两个安全布尔闸门。
+
+## 仍需补标的控件
+
+已有四张标注截图已经覆盖 Apreo 主界面、Detector Setup、Live Points Inspection 和 Map
+Acquisition 主界面。以下控件仍为 `null`，完整 `run` 会在预检时列出并阻断：
+
+- `apreo_ebsd_mode_toggle`（`ui_012` 与 `ui_016` 名称重复，尚不能判定真实开关）；
+- `apreo_move_to_ebsd_ok`；
+- `phase_dialog_search_input`；
+- `phase_dialog_first_result`；
+- `phase_dialog_add_to_active`；
+- `phase_dialog_close`；
+- `xtal_export_ang_menu_item`；
+- `xtal_export_hdf5_menu_item`；
+- `save_dialog_filename_input`。
+
+需要分别截取 `Move to EBSD position`、Add Phases、File 导出菜单和 Windows 保存对话框，
+用 `ebsd_ui_component_labeler` 标注这些子控件后，将坐标写入 `workspace.yaml`。
+
+此外，倍率/电压/电流子输入框、Region/Go To、Position/WD/Tilt、Map Start/File 等坐标是从
+大区域截图中细分得到的候选值，不等同于已完成语义标定。`workspace.yaml` 的
+`metadata.ui_calibration` 列出了这些控件；必须在 Runtime `--dry-run` 下逐项核验后，才能打开
+`ui_calibration_confirmed` 总闸门。
+
+## 启动 GUI Runtime
+
+```powershell
+cd C:\Users\Howmu\code\AuraID\auraid2_gui_runtime-main\auraid2_gui_runtime-main
+& C:\Users\Howmu\.conda\envs\AuraID\python.exe -m auraid2_gui_runtime --port 8765
+```
+
+建议先以 Runtime 的 `--dry-run` 模式做动作轨迹验证，再连接真实桌面。由于 Runtime 没有窗口
+聚焦 API，Apreo/xTALView 必须处于与标注截图一致的前台布局。
+
+## 测试
+
+```powershell
+& C:\Users\Howmu\.conda\envs\AuraID\python.exe -m unittest discover -s tests -v
+```
+
+测试使用严格的 Recording GUI，不接触真实桌面或设备。

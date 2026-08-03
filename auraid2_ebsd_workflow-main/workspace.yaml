@@ -1,0 +1,202 @@
+{
+  "id": "ebsd-collection-v1",
+  "title": "AuraID2 EBSD Collection Workflow",
+  "version": "0.1.0",
+  "entrypoint": "workflows.ebsd:EbsdWorkflow",
+  "runtime": {
+    "gui_endpoint": "http://127.0.0.1:8765",
+    "artifact_dir": "runs"
+  },
+  "python": {
+    "paths": [
+      ".",
+      "workflows",
+      "workflow_lib"
+    ],
+    "requirements": [
+      "numpy",
+      "opencv-python",
+      "pillow"
+    ]
+  },
+  "metadata": {
+    "status": "implementation_draft",
+    "workflow_defined": true,
+    "ui_applications": [
+      "Thermo Scientific Apreo",
+      "Thermo Scientific xTALView"
+    ],
+    "apreo_ui_component_count": 18,
+    "coordinate_sources": [
+      "../ebsd_ui_component_labeler/output/Apreo_interface_components.json",
+      "../ebsd_ui_component_labeler/output/EBSD_interface_DetectorSetup_components.json",
+      "../ebsd_ui_component_labeler/output/EBSD_interface_LivePointsInspection_components.json",
+      "../ebsd_ui_component_labeler/output/EBSD_interface_MapAcquisition_components.json"
+    ],
+    "ui_calibration": {
+      "status": "required",
+      "ambiguous_controls": [
+        "apreo_ebsd_mode_toggle: ui_012 and ui_016 share the same label"
+      ],
+      "controls_requiring_new_annotations": [
+        "apreo_ebsd_mode_toggle",
+        "apreo_move_to_ebsd_ok",
+        "phase_dialog_search_input",
+        "phase_dialog_first_result",
+        "phase_dialog_add_to_active",
+        "phase_dialog_close",
+        "xtal_export_ang_menu_item",
+        "xtal_export_hdf5_menu_item",
+        "save_dialog_filename_input"
+      ],
+      "manually_derived_targets_requiring_live_verification": [
+        "apreo_detector_magnification_input",
+        "apreo_detector_voltage_input",
+        "apreo_detector_current_input",
+        "apreo_region_dropdown",
+        "apreo_region_go_to",
+        "apreo_position_ebsd",
+        "apreo_detector_view_1_wd",
+        "apreo_tilt_correction",
+        "xtal_full_screen_map_menu_item",
+        "xtal_map_start",
+        "xtal_file_menu",
+        "xtal_active_phases_table"
+      ]
+    }
+  },
+  "regions": {
+    "detector_view_1": [0.001042, 0.065, 0.398958, 0.518333],
+    "detector_view_2": [0.402604, 0.065, 0.800521, 0.518333],
+    "ebsd_parameter_panel": [0.805208, 0.068333, 0.980729, 0.973333],
+    "chamber_top_view": [0.001563, 0.524167, 0.398958, 0.974167],
+    "chamber_front_view": [0.402604, 0.524167, 0.801562, 0.974167],
+    "apreo_stage_z_value": [0.847917, 0.606667, 0.95, 0.6275],
+    "xtal_detector_pattern_view": [0.009375, 0.095833, 0.401042, 0.5125],
+    "xtal_active_phases_table": [0.411458, 0.095833, 0.819792, 0.19],
+    "xtal_map_view": [0.011458, 0.098333, 0.399479, 0.51],
+    "xtal_total_acquisition_time": [0.417708, 0.77, 0.521875, 0.785833]
+  },
+  "controls": {
+    "ui_001": [0.069271, 0.001667, 0.399479, 0.016667],
+    "ui_002": [0.086458, 0.0275, 0.252083, 0.0525],
+    "ui_003": [0.25625, 0.029167, 0.270313, 0.050833],
+    "ui_004": [0.274479, 0.029167, 0.288542, 0.050833],
+    "ui_005": [0.298438, 0.029167, 0.314063, 0.051667],
+    "ui_006": [0.317708, 0.029167, 0.332813, 0.051667],
+    "ui_007": [0.336458, 0.029167, 0.350521, 0.051667],
+    "ui_008": [0.359896, 0.029167, 0.373958, 0.051667],
+    "ui_009": [0.378125, 0.029167, 0.392188, 0.051667],
+    "ui_010": [0.396875, 0.029167, 0.411458, 0.051667],
+    "ui_011": [0.433333, 0.029167, 0.488021, 0.050833],
+    "ui_012": [0.820833, 0.0225, 0.834896, 0.0575],
+    "ui_013": [0.001042, 0.065, 0.398958, 0.518333],
+    "ui_014": [0.402604, 0.065, 0.800521, 0.518333],
+    "ui_015": [0.805208, 0.068333, 0.980729, 0.973333],
+    "ui_016": [0.986979, 0.3925, 0.998437, 0.42],
+    "ui_017": [0.001563, 0.524167, 0.398958, 0.974167],
+    "ui_018": [0.402604, 0.524167, 0.801562, 0.974167],
+
+    "apreo_ebsd_mode_toggle": null,
+    "apreo_detector_magnification_input": [0.086458, 0.029167, 0.140104, 0.050833],
+    "apreo_detector_voltage_input": [0.142188, 0.029167, 0.196354, 0.050833],
+    "apreo_detector_current_input": [0.198438, 0.029167, 0.252083, 0.050833],
+    "apreo_region_dropdown": [0.835938, 0.091667, 0.935417, 0.111667],
+    "apreo_region_go_to": [0.938542, 0.0925, 0.975, 0.111667],
+    "apreo_link_z_to_fwd": [0.298438, 0.029167, 0.314063, 0.051667],
+    "apreo_position_ebsd": [0.895313, 0.163333, 0.973438, 0.183333],
+    "apreo_move_to_ebsd_ok": null,
+    "apreo_detector_view_1_wd": [0.248438, 0.49, 0.298958, 0.52],
+    "apreo_tilt_correction": [0.896875, 0.83, 0.908333, 0.843333],
+
+    "xtal_live_points_tab": [0.0875, 0.064167, 0.173437, 0.081667],
+    "xtal_add_phases": [0.767188, 0.100833, 0.816667, 0.1175],
+    "phase_dialog_search_input": null,
+    "phase_dialog_first_result": null,
+    "phase_dialog_add_to_active": null,
+    "phase_dialog_close": null,
+    "xtal_map_acquisition_tab": [0.192708, 0.065, 0.261458, 0.081667],
+    "xtal_fixed_map_size": [0.558854, 0.5625, 0.620833, 0.58],
+    "xtal_step_size_input": [0.451042, 0.668333, 0.543229, 0.690833],
+    "xtal_full_screen_map_menu_item": [0.214063, 0.339167, 0.302604, 0.360833],
+    "xtal_map_start": [0.664583, 0.77, 0.809375, 0.79],
+    "xtal_file_menu": [0.003125, 0.036667, 0.018229, 0.053333],
+    "xtal_export_ang_menu_item": null,
+    "xtal_export_hdf5_menu_item": null,
+    "save_dialog_filename_input": null
+  },
+  "component_names": {
+    "ui_001": "菜单栏",
+    "ui_002": "探测器参数栏",
+    "ui_003": "Lens Alignment (Shift+F4)",
+    "ui_004": null,
+    "ui_005": "Link Z to FWD",
+    "ui_006": null,
+    "ui_007": null,
+    "ui_008": null,
+    "ui_009": null,
+    "ui_010": null,
+    "ui_011": "曝光时间",
+    "ui_012": "Turns on/off EBSD mode",
+    "ui_013": "探测器视图1",
+    "ui_014": "探测器视图2",
+    "ui_015": "EBSD mode 可调节详细参数",
+    "ui_016": "Turns on/off EBSD mode",
+    "ui_017": "装置内俯视图",
+    "ui_018": "装置内正试图"
+  },
+  "defaults": {
+    "workflow_defined": true,
+    "hardware_actions_enabled": false,
+    "ui_calibration_confirmed": false,
+    "operator_input_enabled": false,
+    "operator_refocus_mode": "unknown",
+    "sample_name": "CHANGE_ME",
+    "region": "Flat Region",
+    "material_phases": [],
+    "existing_phases": [],
+    "setup_magnification_x": 300,
+    "accelerating_voltage_kv": 10.0,
+    "beam_current_na": 3.2,
+    "sample_magnification_x": 600,
+    "focus_magnification_factor": 2.0,
+    "navigation": {
+      "click_region": "chamber_front_view",
+      "x": null,
+      "y": null,
+      "top_view_rotation_deg": 0,
+      "playback_confirmed": false
+    },
+    "apreo_foreground_confirmed": false,
+    "xtalview_foreground_mode": "unknown",
+    "confirmed_stage_z_mm": null,
+    "stage_z_min_mm": 13.0,
+    "stage_z_max_mm": 15.0,
+    "map_step_size_nm": 500.0,
+    "total_acquisition_time_s": null,
+    "focus": {
+      "parameters_calibrated": false,
+      "scroll_clicks": 100,
+      "max_steps_per_direction": 12,
+      "settle_s": 1.0,
+      "min_improvement_ratio": 0.01,
+      "min_sharpness": null
+    },
+    "timing": {
+      "control_wait_s": 1.0,
+      "stage_move_wait_s": 10.0,
+      "auto_exposure_wait_s": 5.0,
+      "xtalview_transition_wait_s": 5.0,
+      "acquisition_wait_buffer_s": 30.0,
+      "export_dialog_wait_s": 2.0
+    },
+    "export": {
+      "directory": "exports",
+      "hdf5_extension": ".h5"
+    },
+    "expected_screen": {
+      "width": 1920,
+      "height": 1200
+    }
+  }
+}

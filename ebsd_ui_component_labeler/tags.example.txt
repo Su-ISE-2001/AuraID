@@ -1,0 +1,4 @@
+# 检测顺序为：从上到下分行，每行从左到右。
+start_button
+scan_area
+save_button

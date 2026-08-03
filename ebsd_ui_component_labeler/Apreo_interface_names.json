@@ -1,0 +1,20 @@
+{
+  "ui_001": "菜单栏",
+  "ui_002": "探测器参数栏",
+  "ui_003": "Lens Alignment (Shift+F4)",
+  "ui_004": null,
+  "ui_005": "Link Z to FWD",
+  "ui_006": null,
+  "ui_007": null,
+  "ui_008": null,
+  "ui_009": null,
+  "ui_010": null,
+  "ui_011": "曝光时间",
+  "ui_012": "Turns on/off EBSD mode",
+  "ui_013": "探测器视图1",
+  "ui_014": "探测器视图2",
+  "ui_015": "EBSD mode 可调节详细参数",
+  "ui_016": "Turns on/off EBSD mode",
+  "ui_017": "装置内俯视图",
+  "ui_018": "装置内正试图"
+}
