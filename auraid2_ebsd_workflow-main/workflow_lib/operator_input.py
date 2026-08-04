@@ -45,3 +45,18 @@ def prompt_yes_no(prompt: str) -> bool:
     if value in {"n", "no"}:
         return False
     raise ValueError("response must be yes/y or no/n")
+
+
+def prompt_detector_move_result(prompt: str) -> str:
+    value = input(prompt).strip().casefold().replace("-", "_").replace(" ", "_")
+    aliases = {
+        "complete": "complete_clear",
+        "complete_clear": "complete_clear",
+        "stop": "stopped_by_operator",
+        "stopped": "stopped_by_operator",
+        "stopped_by_operator": "stopped_by_operator",
+        "abort": "abort",
+    }
+    if value not in aliases:
+        raise ValueError("response must be complete, stopped, or abort")
+    return aliases[value]

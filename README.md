@@ -57,7 +57,8 @@ workflow `workspace.yaml` 的 `controls` JSON。具体用法见
 ## EBSD Workflow
 
 `auraid2_ebsd_workflow-main/` 已实现从 Apreo Region/束流/定位/对焦，到 xTALView
-物相、Map Acquisition、ANG/HDF5 导出的分阶段 EBSD 采集流程，并接入当前四张标注截图的
+探头 Safe/Full 安全插入、新图像、物相、五点 Index Quality 门控、Map Acquisition 和
+ANG/HDF5 导出的分阶段 EBSD 采集流程，并接入当前四张标注截图的
 UI 坐标。真实硬件动作默认关闭，缺少样品参数、坐标校准或弹窗子控件坐标时会在任何点击前阻断；可先
 使用 `--entry describe` 检查配置，或使用只读 `--entry smoke`。运行方法见
 [`auraid2_ebsd_workflow-main/README.md`](auraid2_ebsd_workflow-main/README.md)。

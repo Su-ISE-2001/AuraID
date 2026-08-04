@@ -16,6 +16,15 @@ VALID_REGIONS = (
 
 HARD_STAGE_Z_MIN_MM = 13.0
 HARD_STAGE_Z_MAX_MM = 15.0
+HARD_INDEX_QUALITY_MIN_EXCLUSIVE = 28.0
+
+LIVE_POINT_SAMPLES = (
+    ("center", 0.5, 0.5),
+    ("upper_left", 0.25, 0.25),
+    ("upper_right", 0.75, 0.25),
+    ("lower_left", 0.25, 0.75),
+    ("lower_right", 0.75, 0.75),
+)
 
 REGION_COMBO_INDEX = {name: index for index, name in enumerate(VALID_REGIONS)}
 
@@ -31,7 +40,13 @@ REQUIRED_CONTROLS = (
     "apreo_move_to_ebsd_ok",
     "apreo_detector_view_1_wd",
     "apreo_tilt_correction",
+    "xtal_detector_setup_tab",
+    "xtal_move_safe_inserted",
+    "xtal_move_full_inserted",
+    "xtal_stop_detector_movement",
+    "xtal_acquire_new_image",
     "xtal_live_points_tab",
+    "xtal_single_pattern_acquisition",
     "xtal_add_phases",
     "phase_dialog_search_input",
     "phase_dialog_first_result",
@@ -55,7 +70,11 @@ REQUIRED_REGIONS = (
     "chamber_top_view",
     "chamber_front_view",
     "apreo_stage_z_value",
+    "xtal_detector_pattern_view",
+    "xtal_chamber_front_view",
+    "xtal_detector_insertion_status",
     "xtal_active_phases_table",
+    "xtal_phase_analysis_results",
     "xtal_map_view",
     "xtal_total_acquisition_time",
 )
@@ -86,6 +105,7 @@ class EbsdRunSettings:
     confirmed_stage_z_mm: float | None
     stage_z_min_mm: float
     stage_z_max_mm: float
+    index_quality_min_exclusive: float
     map_step_size_nm: float
     total_acquisition_time_s: float | None
     acquisition_wait_buffer_s: float
@@ -99,6 +119,10 @@ class EbsdRunSettings:
     stage_move_wait_s: float
     auto_exposure_wait_s: float
     xtalview_transition_wait_s: float
+    detector_hover_preview_wait_s: float
+    detector_move_wait_s: float
+    detector_image_wait_s: float
+    live_point_wait_s: float
     export_dialog_wait_s: float
     export_dir: str
     hdf5_extension: str
@@ -110,6 +134,7 @@ class EbsdRunSettings:
         defaults = config.data.get("defaults", {})
         navigation = defaults.get("navigation", {}) or {}
         focus = defaults.get("focus", {}) or {}
+        live_points = defaults.get("live_points", {}) or {}
         timing = defaults.get("timing", {}) or {}
         export = defaults.get("export", {}) or {}
         screen = defaults.get("expected_screen", {}) or {}
@@ -167,6 +192,9 @@ class EbsdRunSettings:
             ),
             stage_z_min_mm=float(defaults.get("stage_z_min_mm", 13.0)),
             stage_z_max_mm=float(defaults.get("stage_z_max_mm", 15.0)),
+            index_quality_min_exclusive=float(
+                live_points.get("index_quality_min_exclusive", 28.0)
+            ),
             map_step_size_nm=float(defaults.get("map_step_size_nm", 500.0)),
             total_acquisition_time_s=_optional_float(
                 defaults.get("total_acquisition_time_s")
@@ -194,6 +222,18 @@ class EbsdRunSettings:
             ),
             xtalview_transition_wait_s=float(
                 timing.get("xtalview_transition_wait_s", 5.0)
+            ),
+            detector_hover_preview_wait_s=float(
+                timing.get("detector_hover_preview_wait_s", 2.0)
+            ),
+            detector_move_wait_s=float(
+                timing.get("detector_move_wait_s", 10.0)
+            ),
+            detector_image_wait_s=float(
+                timing.get("detector_image_wait_s", 5.0)
+            ),
+            live_point_wait_s=float(
+                timing.get("live_point_wait_s", 2.0)
             ),
             export_dialog_wait_s=float(
                 timing.get("export_dialog_wait_s", 2.0)
@@ -328,6 +368,15 @@ def validate_run_configuration(config, settings: EbsdRunSettings) -> list[str]:
             f"confirmed stage Z must be within {settings.stage_z_min_mm:g}-"
             f"{settings.stage_z_max_mm:g} mm"
         )
+    if (
+        not math.isfinite(settings.index_quality_min_exclusive)
+        or settings.index_quality_min_exclusive
+        < HARD_INDEX_QUALITY_MIN_EXCLUSIVE
+    ):
+        issues.append(
+            "defaults.live_points.index_quality_min_exclusive may raise but "
+            f"cannot be below the hard > {HARD_INDEX_QUALITY_MIN_EXCLUSIVE:g} gate"
+        )
     if not math.isfinite(settings.map_step_size_nm) or settings.map_step_size_nm <= 0:
         issues.append("defaults.map_step_size_nm must be positive")
     if settings.total_acquisition_time_s is None and not settings.operator_input_enabled:
@@ -398,6 +447,16 @@ def validate_run_configuration(config, settings: EbsdRunSettings) -> list[str]:
             "defaults.timing.acquisition_wait_buffer_s",
             settings.acquisition_wait_buffer_s,
         ),
+        ("defaults.timing.detector_move_wait_s", settings.detector_move_wait_s),
+        (
+            "defaults.timing.detector_hover_preview_wait_s",
+            settings.detector_hover_preview_wait_s,
+        ),
+        (
+            "defaults.timing.detector_image_wait_s",
+            settings.detector_image_wait_s,
+        ),
+        ("defaults.timing.live_point_wait_s", settings.live_point_wait_s),
         ("defaults.timing.export_dialog_wait_s", settings.export_dialog_wait_s),
     ):
         if not math.isfinite(value) or value < 0:

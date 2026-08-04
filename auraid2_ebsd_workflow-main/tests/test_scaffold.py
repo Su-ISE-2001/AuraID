@@ -123,7 +123,11 @@ class EbsdScaffoldTests(unittest.TestCase):
 
         self.assertEqual("success", result.status)
         self.assertEqual(
-            set(EbsdWorkflow.SMOKE_REGIONS),
+            {
+                name
+                for name in EbsdWorkflow.SMOKE_REGIONS
+                if self.workspace["regions"].get(name) is not None
+            },
             set(gui.requested_crops),
         )
         self.assertEqual(1920, result.data["screen_size"]["width"])

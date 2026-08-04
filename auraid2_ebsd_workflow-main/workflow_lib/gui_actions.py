@@ -14,6 +14,34 @@ def click_control(ctx, control_name: str, *, button: str = "left", name: str | N
     )
 
 
+def move_to_control(ctx, control_name: str, *, name: str | None = None):
+    rect = ctx.config.control(control_name)
+    x, y = rect_center(rect)
+    return ctx.gui.move(
+        x,
+        y,
+        name=name or f"move_to_{control_name}",
+    )
+
+
+def click_region_point(
+    ctx,
+    region_name: str,
+    x: float,
+    y: float,
+    *,
+    name: str,
+):
+    if not 0.0 <= x <= 1.0 or not 0.0 <= y <= 1.0:
+        raise ValueError("region point coordinates must be between 0 and 1")
+    left, top, right, bottom = (
+        float(value) for value in ctx.config.region(region_name)
+    )
+    screen_x = left + x * (right - left)
+    screen_y = top + y * (bottom - top)
+    return ctx.gui.click(screen_x, screen_y, name=name)
+
+
 def replace_control_text(
     ctx,
     control_name: str,

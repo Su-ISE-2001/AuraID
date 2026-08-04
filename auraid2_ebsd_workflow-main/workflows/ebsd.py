@@ -7,6 +7,7 @@ from pathlib import Path
 from auraid2_workflow_sdk import WorkflowFail, WorkflowResult
 from workflow_lib.configuration import (
     EbsdRunSettings,
+    LIVE_POINT_SAMPLES,
     REGION_COMBO_INDEX,
     validate_run_configuration,
 )
@@ -14,7 +15,9 @@ from workflow_lib.gui_actions import (
     absolute_export_path,
     choose_combo_index,
     click_control,
+    click_region_point,
     hotkey,
+    move_to_control,
     press,
     replace_control_text,
     right_click_region_center,
@@ -27,6 +30,7 @@ from workflow_lib.image_processing import (
     rotate_quarter_turn,
 )
 from workflow_lib.operator_input import (
+    prompt_detector_move_result,
     prompt_duration_seconds,
     prompt_float,
     prompt_yes_no,
@@ -43,6 +47,9 @@ class EbsdWorkflow:
         "chamber_top_view",
         "chamber_front_view",
         "xtal_detector_pattern_view",
+        "xtal_chamber_front_view",
+        "xtal_detector_insertion_status",
+        "xtal_phase_analysis_results",
         "xtal_map_view",
     )
 
@@ -61,7 +68,9 @@ class EbsdWorkflow:
                 "sample_navigation",
                 "fwd_and_ebsd_position",
                 "exposure_focus_and_tilt",
+                "xtal_detector_insertion_and_image",
                 "phases",
+                "five_point_index_quality_gate",
                 "map_setup_and_acquisition",
                 "export_ang_and_hdf5",
             ],
@@ -121,7 +130,9 @@ class EbsdWorkflow:
             self.link_and_validate_fwd(ctx, settings)
             self.move_to_ebsd_position(ctx, settings)
             self.prepare_image_quality(ctx, settings)
+            self.prepare_xtal_detector(ctx, settings)
             self.configure_phases(ctx, settings)
+            live_points_quality = self.assess_live_points_quality(ctx, settings)
             total_acquisition_time_s = self.configure_map(ctx, settings)
             self.acquire_map(ctx, settings, total_acquisition_time_s)
             exports = self.export_results(ctx, settings, export_plan)
@@ -130,6 +141,7 @@ class EbsdWorkflow:
             "sample_name": settings.sample_name,
             "region": settings.region,
             "material_phases": list(settings.material_phases),
+            "live_points_quality": live_points_quality,
             "map_step_size_nm": settings.map_step_size_nm,
             "exports": exports,
             "run_dir": str(ctx.run_dir),
@@ -738,8 +750,8 @@ class EbsdWorkflow:
             "history": history,
         }
 
-    def configure_phases(self, ctx, settings: EbsdRunSettings) -> None:
-        with ctx.trace.span("configure_phases"):
+    def prepare_xtal_detector(self, ctx, settings: EbsdRunSettings) -> None:
+        with ctx.trace.span("prepare_xtal_detector"):
             if settings.xtalview_foreground_mode == "operator_assisted":
                 confirmed = self._operator_prompt_and_refocus(
                     ctx,
@@ -759,7 +771,231 @@ class EbsdWorkflow:
                 settings.xtalview_transition_wait_s,
                 name="wait_xtalview_foreground",
             )
-            xtal_foreground = ctx.gui.screenshot()
+            click_control(
+                ctx,
+                "xtal_detector_setup_tab",
+                name="open_detector_setup",
+            )
+            wait_chunked(ctx, settings.control_wait_s, name="wait_detector_setup")
+            setup_evidence = ctx.gui.screenshot(
+                crops={
+                    "chamber_front": ctx.config.region("xtal_chamber_front_view"),
+                    "insertion_status": ctx.config.region(
+                        "xtal_detector_insertion_status"
+                    ),
+                }
+            )
+            idle_confirmed = self._operator_prompt_and_refocus(
+                ctx,
+                settings,
+                name="operator_confirm_detector_idle_ready",
+                fn=prompt_yes_no,
+                target_app="xTALView",
+                prompt=(
+                    "请确认 Detector Setup 已打开、State 为 Ready、探头没有移动且 CCD "
+                    "Camera 正视图可用；然后直接切回本终端输入 yes： "
+                ),
+            )
+            if not idle_confirmed:
+                raise WorkflowFail(
+                    "detector_not_idle_ready",
+                    {
+                        "insertion_status": setup_evidence.crop("insertion_status"),
+                        "chamber_front": setup_evidence.crop("chamber_front"),
+                    },
+                )
+
+            safe = self._move_xtal_detector(
+                ctx,
+                settings,
+                position="safe",
+                control_name="xtal_move_safe_inserted",
+            )
+            full = self._move_xtal_detector(
+                ctx,
+                settings,
+                position="full",
+                control_name="xtal_move_full_inserted",
+            )
+
+            click_control(
+                ctx,
+                "xtal_acquire_new_image",
+                name="acquire_inserted_detector_image",
+            )
+            wait_chunked(
+                ctx,
+                settings.detector_image_wait_s,
+                name="wait_inserted_detector_image",
+            )
+            acquired = ctx.gui.screenshot(
+                crops={
+                    "detector_pattern": ctx.config.region(
+                        "xtal_detector_pattern_view"
+                    ),
+                    "chamber_front": ctx.config.region("xtal_chamber_front_view"),
+                }
+            )
+            image_confirmed = self._operator_prompt_and_refocus(
+                ctx,
+                settings,
+                name="operator_confirm_inserted_pattern_acquired",
+                fn=prompt_yes_no,
+                target_app="xTALView",
+                prompt=(
+                    "请确认 acquire new image 已完成，探测器视图已更新且探头仍无接触；"
+                    "然后直接切回本终端输入 yes： "
+                ),
+            )
+            if not image_confirmed:
+                raise WorkflowFail(
+                    "inserted_detector_image_not_confirmed",
+                    {
+                        "detector_current_position": "full_inserted",
+                        "manual_recovery_required": True,
+                        "detector_pattern": acquired.crop("detector_pattern"),
+                        "chamber_front": acquired.crop("chamber_front"),
+                    },
+                )
+            self._complete_stage(
+                ctx,
+                "65_xtal_detector_ready",
+                {
+                    "safe_insertion": safe,
+                    "full_insertion": full,
+                    "detector_pattern": acquired.crop("detector_pattern"),
+                    "chamber_front": acquired.crop("chamber_front"),
+                },
+            )
+
+    def _move_xtal_detector(
+        self,
+        ctx,
+        settings: EbsdRunSettings,
+        *,
+        position: str,
+        control_name: str,
+    ) -> dict:
+        display_name = "Safe Inserted" if position == "safe" else "Full Inserted"
+        move_to_control(
+            ctx,
+            control_name,
+            name=f"hover_{position}_inserted_button",
+        )
+        wait_chunked(
+            ctx,
+            settings.detector_hover_preview_wait_s,
+            name=f"wait_{position}_insertion_preview",
+        )
+        before = ctx.gui.screenshot(
+            crops={
+                "chamber_front": ctx.config.region("xtal_chamber_front_view"),
+                "insertion_status": ctx.config.region(
+                    "xtal_detector_insertion_status"
+                ),
+            }
+        )
+        path_clear = self._operator_prompt_and_refocus(
+            ctx,
+            settings,
+            name=f"operator_confirm_{position}_insertion_path_clear",
+            fn=prompt_yes_no,
+            target_app="xTALView",
+            prompt=(
+                f"鼠标当前仅悬停在 Move to {display_name} Position，尚未点击。"
+                "请观察 CCD Camera 正视图并确认探头路径与样品没有接触风险；"
+                "然后直接切回本终端输入 yes 或 no： "
+            ),
+        )
+        if not path_clear:
+            raise WorkflowFail(
+                f"detector_{position}_insertion_collision_risk",
+                {
+                    "position": position,
+                    "clicked": False,
+                    "detector_current_position": (
+                        "safe_inserted" if position == "full" else "pre_safe_position"
+                    ),
+                    "manual_recovery_required": True,
+                    "chamber_front": before.crop("chamber_front"),
+                    "insertion_status": before.crop("insertion_status"),
+                },
+            )
+
+        click_control(
+            ctx,
+            control_name,
+            name=f"move_to_{position}_inserted_position",
+        )
+        move_to_control(
+            ctx,
+            "xtal_stop_detector_movement",
+            name=f"arm_manual_stop_for_{position}_insertion",
+        )
+        wait_chunked(
+            ctx,
+            settings.detector_move_wait_s,
+            name=f"wait_{position}_insertion_motion",
+        )
+        after = ctx.gui.screenshot(
+            crops={
+                "chamber_front": ctx.config.region("xtal_chamber_front_view"),
+                "insertion_status": ctx.config.region(
+                    "xtal_detector_insertion_status"
+                ),
+            }
+        )
+        move_result = self._operator_prompt_and_refocus(
+            ctx,
+            settings,
+            name=f"operator_report_{position}_insertion_result",
+            fn=prompt_detector_move_result,
+            target_app="xTALView",
+            prompt=(
+                "移动期间必须留在 xTALView 持续观察；鼠标已预置在 Stop Movement，"
+                "如有风险请直接在 xTALView 中点击，切勿等待终端。"
+                f"移动结束后，请确认探头已到达 {display_name}、State 为 Ready 且没有接触。"
+                "输入 complete 表示安全完成；若已在界面中人工停止则输入 stopped；"
+                "其他已人工处置或状态不明时输入 abort： "
+            ),
+        )
+        if move_result == "complete_clear":
+            return {
+                "position": position,
+                "path_clear_confirmed": True,
+                "movement_complete_clear": True,
+                "before_chamber_front": before.crop("chamber_front"),
+                "after_chamber_front": after.crop("chamber_front"),
+                "after_insertion_status": after.crop("insertion_status"),
+            }
+        if move_result not in {"stopped_by_operator", "abort"}:
+            raise WorkflowFail(
+                "invalid_detector_move_result",
+                {"position": position, "result": move_result},
+            )
+        stopped = ctx.gui.screenshot(
+            crops={
+                "chamber_front": ctx.config.region("xtal_chamber_front_view"),
+                "insertion_status": ctx.config.region(
+                    "xtal_detector_insertion_status"
+                ),
+            }
+        )
+        raise WorkflowFail(
+            f"detector_{position}_insertion_not_completed_safely",
+            {
+                "position": position,
+                "operator_result": move_result,
+                "detector_may_remain_inserted": True,
+                "detector_current_position": f"unknown_after_{position}_move",
+                "manual_recovery_required": True,
+                "chamber_front": stopped.crop("chamber_front"),
+                "insertion_status": stopped.crop("insertion_status"),
+            },
+        )
+
+    def configure_phases(self, ctx, settings: EbsdRunSettings) -> None:
+        with ctx.trace.span("configure_phases"):
             click_control(ctx, "xtal_live_points_tab", name="open_live_points")
             wait_chunked(ctx, settings.control_wait_s, name="wait_live_points")
 
@@ -827,6 +1063,97 @@ class EbsdWorkflow:
                     "evidence": evidence.crop("active_phases"),
                 },
             )
+
+    def assess_live_points_quality(self, ctx, settings: EbsdRunSettings) -> dict:
+        with ctx.trace.span("assess_live_points_quality"):
+            measurements: list[dict] = []
+            for point_name, x, y in LIVE_POINT_SAMPLES:
+                click_control(
+                    ctx,
+                    "xtal_single_pattern_acquisition",
+                    name=f"select_single_pattern_{point_name}",
+                )
+                click_region_point(
+                    ctx,
+                    "xtal_detector_pattern_view",
+                    x,
+                    y,
+                    name=f"sample_live_point_{point_name}",
+                )
+                wait_chunked(
+                    ctx,
+                    settings.live_point_wait_s,
+                    name=f"wait_live_point_{point_name}",
+                )
+                evidence = ctx.gui.screenshot(
+                    crops={
+                        "detector_pattern": ctx.config.region(
+                            "xtal_detector_pattern_view"
+                        ),
+                        "phase_analysis": ctx.config.region(
+                            "xtal_phase_analysis_results"
+                        ),
+                    }
+                )
+                index_quality = self._operator_prompt_and_refocus(
+                    ctx,
+                    settings,
+                    name=f"operator_enter_index_quality_{point_name}",
+                    fn=prompt_float,
+                    target_app="xTALView",
+                    prompt=(
+                        f"请读取 {point_name} 采样点 Phases analysis results 中的 "
+                        "Index Quality；然后直接切回本终端输入原始数值： "
+                    ),
+                )
+                index_quality = float(index_quality)
+                if not math.isfinite(index_quality) or index_quality < 0:
+                    raise WorkflowFail(
+                        "invalid_index_quality",
+                        {
+                            "point": point_name,
+                            "value": index_quality,
+                            "detector_current_position": "full_inserted",
+                            "manual_recovery_required": True,
+                            "evidence": evidence.crop("phase_analysis"),
+                        },
+                    )
+                measurement = {
+                    "point": point_name,
+                    "region_norm": [x, y],
+                    "index_quality": index_quality,
+                    "detector_pattern": evidence.crop("detector_pattern"),
+                    "phase_analysis": evidence.crop("phase_analysis"),
+                }
+                measurements.append(measurement)
+                ctx.state.set("live_point_measurements", measurements)
+
+            average = math.fsum(
+                item["index_quality"] for item in measurements
+            ) / len(measurements)
+            passed = average > settings.index_quality_min_exclusive
+            quality = {
+                "measurements": measurements,
+                "sample_count": len(measurements),
+                "average_index_quality": average,
+                "minimum_exclusive": settings.index_quality_min_exclusive,
+                "comparison": "average_index_quality > minimum_exclusive",
+                "passed": passed,
+                "detector_may_remain_full_inserted_on_failure": True,
+                "detector_current_position": "full_inserted",
+                "manual_recovery_required_on_failure": True,
+            }
+            if not passed:
+                ctx.state.patch(
+                    {"75_live_points_quality_gate": {"status": "failed", **quality}}
+                )
+                raise WorkflowFail("index_quality_gate_failed", quality)
+            self._complete_stage(
+                ctx,
+                "75_live_points_quality_passed",
+                quality,
+            )
+            return quality
 
     def configure_map(self, ctx, settings: EbsdRunSettings) -> float:
         with ctx.trace.span("configure_map"):

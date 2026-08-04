@@ -11,7 +11,9 @@
 | Z/FWD 安全检查 | `link_and_validate_fwd` | `40_fwd_verified` |
 | EBSD Position | `move_to_ebsd_position` | `50_ebsd_positioned` |
 | F9、WD 对焦、Tilt | `prepare_image_quality` | `60_focus_tilt_ready` |
+| Detector Setup、Safe/Full 插入、新图像 | `prepare_xtal_detector` | `65_xtal_detector_ready` |
 | 材质物相 | `configure_phases` | `70_phases_ready` |
+| 五点 Index Quality 门控 | `assess_live_points_quality` | `75_live_points_quality_passed` |
 | Map 参数 | `configure_map` | `80_map_ready` |
 | Map 采集 | `acquire_map` | `90_acquired` |
 | ANG/HDF5 | `export_results` | `95_ang_exported`、`96_hdf5_exported` |
@@ -28,6 +30,18 @@
 - 当前版本只允许操作员辅助切换应用：操作员将目标应用置于前台后直接返回终端确认，代码再用
   一次 `Alt+Tab` 返回目标应用；不会从 Apreo 盲目猜测“上一个窗口”就是 xTALView。
 - Go To、双击定位和 EBSD Position 在固定等待后均要求操作员确认平台已经停止移动。
+- xTALView 探头严格按 Safe 后 Full 的语义顺序插入，不能按按钮在屏幕上的左右顺序推断。
+  每一级都先执行无点击的鼠标悬停、等待预览、保存正视图和状态证据，再由操作员确认路径无
+  接触风险；否决时在该按钮点击前失败。
+- 发出插入命令后会立即将鼠标预置到 xTALView 的 Stop Movement；操作员留在软件内持续观察，
+  如有风险直接人工点击，终端输入不作为急停通道。固定等待不是到位判据；操作员必须报告
+  `complete`，并确认 `State: Ready`、实际位置和无接触后才能继续。`stopped` 与 `abort` 只是
+  事后状态报告，都会终止流程，不会发出延迟的 Stop 命令。
+- Live Points 固定采集中心和四个象限五点，局部归一化坐标分别为 `(0.5, 0.5)`、
+  `(0.25, 0.25)`、`(0.75, 0.25)`、`(0.25, 0.75)`、`(0.75, 0.75)`。使用五个未舍入
+  Index Quality 的算术平均值；只有平均值严格大于 28 才允许进入 Map。
+- 探头插入或 IQ 门控失败会阻止 Map 与导出，但不会自动回撤探头；状态记录会明确提示探头可能
+  仍处于插入位置，现场操作员负责按设备规程恢复安全状态。
 - 材质名称去重但保持原顺序；`existing_phases` 中已有的材质不会重复添加。
 - 对焦最多在两个方向各搜索有限步数并返回已观测到的最佳位置；恢复后会重新计算最终画面，
   最终分数低于正数标定阈值时禁止进入 Tilt、物相和采集阶段，不能借历史高分通过。
@@ -47,6 +61,9 @@
 - Total Acquisition Time 换算后的秒数；
 - Apreo/xTALView 是否确实处于前台；
 - 要求的材质是否都在 Active Phases；
+- 探头 Safe/Full 插入路径是否与样品存在接触风险；
+- Detector Setup 是否为 `State: Ready`、探头是否停止以及实际插入位置；
+- 五个采样点的 Index Quality 数值；
 - Map Acquisition 是否已经完成；
 - Tilt Correction 初始是否已勾选。
 
@@ -59,7 +76,9 @@
 
 ## 后续标注
 
-完整执行还依赖 EBSD mode 真实开关、Move to EBSD 确认框、Add Phases 对话框以及导出/保存
-对话框的子控件坐标。`ui_012` 与 `ui_016` 当前名称重复，因此开关坐标保持为 `null`。
+完整执行还依赖 EBSD mode 真实开关、Move to EBSD 确认框、Add Phases 对话框、导出/保存
+对话框的子控件坐标，以及覆盖 Detector Setup 中 `State`、`Actual position (mm)` 与
+`Actual position name` 的 `xtal_detector_insertion_status` 区域。`ui_012` 与 `ui_016` 当前
+名称重复，因此开关坐标保持为 `null`。
 其他从大区域截图手工细分的候选坐标也必须逐项在实际 1920x1200 布局下校准。只有完成全部校准
 后才能将 `ui_calibration_confirmed` 设为 `true`；单纯填入一个合法矩形不会绕过此安全闸门。

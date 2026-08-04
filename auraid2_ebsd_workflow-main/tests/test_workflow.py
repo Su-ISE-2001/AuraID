@@ -111,18 +111,30 @@ class ScriptedCaller:
         "operator_confirm_tilt_correction_ready": True,
         "operator_confirm_move_to_ebsd_dialog": True,
         "operator_confirm_xtalview_foreground": True,
+        "operator_confirm_detector_idle_ready": True,
+        "operator_confirm_safe_insertion_path_clear": True,
+        "operator_report_safe_insertion_result": "complete_clear",
+        "operator_confirm_full_insertion_path_clear": True,
+        "operator_report_full_insertion_result": "complete_clear",
+        "operator_confirm_inserted_pattern_acquired": True,
         "operator_confirm_active_phases": True,
+        "operator_enter_index_quality_center": 20.0,
+        "operator_enter_index_quality_upper_left": 30.0,
+        "operator_enter_index_quality_upper_right": 30.0,
+        "operator_enter_index_quality_lower_left": 30.0,
+        "operator_enter_index_quality_lower_right": 31.0,
         "operator_confirm_total_acquisition_time": 0.001,
         "operator_confirm_map_complete": True,
     }
 
-    def __init__(self, timeline) -> None:
+    def __init__(self, timeline, responses=None) -> None:
         self.timeline = timeline
+        self.responses = {**self.RESPONSES, **(responses or {})}
 
     def python(self, name, fn, **kwargs):
         self.timeline.append(("call.python", name, None))
-        if name in self.RESPONSES:
-            return self.RESPONSES[name]
+        if name in self.responses:
+            return self.responses[name]
         return fn(**kwargs)
 
 
@@ -161,7 +173,13 @@ class RecordingGui:
         )
 
     def click(self, x, y, button="left", name=None):
-        self.timeline.append(("click", name, button))
+        self.timeline.append(
+            ("click", name, {"button": button, "x": float(x), "y": float(y)})
+        )
+        return {"status": "ok"}
+
+    def move(self, x, y, name=None):
+        self.timeline.append(("move", name, {"x": float(x), "y": float(y)}))
         return {"status": "ok"}
 
     def double_click_region(self, region, x, y, name=None, **kwargs):
@@ -191,13 +209,13 @@ class RecordingGui:
 
 
 class RecordingContext:
-    def __init__(self, config, gui, run_dir: Path, timeline) -> None:
+    def __init__(self, config, gui, run_dir: Path, timeline, responses=None) -> None:
         self.config = config
         self.gui = gui
         self.run_dir = run_dir
         self.state = MemoryState()
         self.trace = RecordingTrace(timeline)
-        self.call = ScriptedCaller(timeline)
+        self.call = ScriptedCaller(timeline, responses=responses)
         self.checkpoints = []
 
     def checkpoint(self, name) -> None:
@@ -239,6 +257,10 @@ def make_ready_workspace(root: Path) -> dict:
             "stage_move_wait_s": 0.0,
             "auto_exposure_wait_s": 0.0,
             "xtalview_transition_wait_s": 0.0,
+            "detector_hover_preview_wait_s": 0.0,
+            "detector_move_wait_s": 0.0,
+            "detector_image_wait_s": 0.0,
+            "live_point_wait_s": 0.0,
             "acquisition_wait_buffer_s": 0.0,
             "export_dialog_wait_s": 0.0,
         }
@@ -250,7 +272,22 @@ def make_ready_workspace(root: Path) -> dict:
     for name, value in list(data["controls"].items()):
         if value is None:
             data["controls"][name] = placeholder
+    for name, value in list(data["regions"].items()):
+        if value is None:
+            data["regions"][name] = placeholder
     return data
+
+
+def write_checkerboard(path: Path) -> None:
+    checkerboard = Image.new("L", (64, 64))
+    checkerboard.putdata(
+        [
+            255 if (x + y) % 2 else 0
+            for y in range(64)
+            for x in range(64)
+        ]
+    )
+    checkerboard.convert("RGB").save(path)
 
 
 class EbsdWorkflowTests(unittest.TestCase):
@@ -308,7 +345,11 @@ class EbsdWorkflowTests(unittest.TestCase):
         for region_name in (
             "ebsd_parameter_panel",
             "apreo_stage_z_value",
+            "xtal_detector_pattern_view",
+            "xtal_chamber_front_view",
+            "xtal_detector_insertion_status",
             "xtal_active_phases_table",
+            "xtal_phase_analysis_results",
         ):
             with self.subTest(region=region_name):
                 with tempfile.TemporaryDirectory() as temp_dir:
@@ -321,6 +362,30 @@ class EbsdWorkflowTests(unittest.TestCase):
                         EbsdRunSettings.from_config(config),
                     )
                 self.assertIn(f"region is not configured: {region_name}", issues)
+
+    def test_new_detector_controls_are_preflight_required(self) -> None:
+        for control_name in (
+            "xtal_detector_setup_tab",
+            "xtal_move_safe_inserted",
+            "xtal_move_full_inserted",
+            "xtal_stop_detector_movement",
+            "xtal_acquire_new_image",
+            "xtal_single_pattern_acquisition",
+        ):
+            with self.subTest(control=control_name):
+                with tempfile.TemporaryDirectory() as temp_dir:
+                    root = Path(temp_dir)
+                    data = make_ready_workspace(root)
+                    data["controls"][control_name] = None
+                    config = FakeConfig(data, root)
+                    issues = validate_run_configuration(
+                        config,
+                        EbsdRunSettings.from_config(config),
+                    )
+                self.assertIn(
+                    f"control is not configured: {control_name}",
+                    issues,
+                )
 
     def test_top_view_is_not_allowed_as_move_target(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -344,6 +409,20 @@ class EbsdWorkflowTests(unittest.TestCase):
                 EbsdRunSettings.from_config(config),
             )
         self.assertTrue(any("hard 13-15 mm" in issue for issue in issues))
+
+    def test_index_quality_gate_cannot_be_lowered_below_28(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            data = make_ready_workspace(root)
+            data["defaults"]["live_points"][
+                "index_quality_min_exclusive"
+            ] = 27.99
+            config = FakeConfig(data, root)
+            issues = validate_run_configuration(
+                config,
+                EbsdRunSettings.from_config(config),
+            )
+        self.assertTrue(any("hard > 28 gate" in issue for issue in issues))
 
     def test_export_directory_must_exist_before_hardware_actions(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -389,19 +468,253 @@ class EbsdWorkflowTests(unittest.TestCase):
         wait_chunked(context, 95.0, name="acquisition")
         self.assertEqual([30.0, 30.0, 30.0, 5.0], [item[0] for item in calls])
 
+    def test_safe_collision_veto_blocks_detector_click_and_later_work(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            image_path = root / "detector.png"
+            write_checkerboard(image_path)
+            timeline = []
+            config = FakeConfig(make_ready_workspace(root), root)
+            context = RecordingContext(
+                config,
+                RecordingGui(image_path, timeline),
+                root / "run",
+                timeline,
+                responses={"operator_confirm_safe_insertion_path_clear": False},
+            )
+
+            with self.assertRaisesRegex(
+                WorkflowFail,
+                "detector_safe_insertion_collision_risk",
+            ):
+                EbsdWorkflow().run(context)
+
+            names = [item[1] for item in timeline]
+            self.assertIn("hover_safe_inserted_button", names)
+            self.assertNotIn("move_to_safe_inserted_position", names)
+            self.assertNotIn("hover_full_inserted_button", names)
+            self.assertNotIn("acquire_inserted_detector_image", names)
+            self.assertNotIn("open_live_points", names)
+            self.assertNotIn("open_map_acquisition", names)
+            self.assertNotIn("open_file_menu_ang", names)
+
+    def test_full_collision_veto_allows_only_safe_insertion(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            image_path = root / "detector.png"
+            write_checkerboard(image_path)
+            timeline = []
+            config = FakeConfig(make_ready_workspace(root), root)
+            context = RecordingContext(
+                config,
+                RecordingGui(image_path, timeline),
+                root / "run",
+                timeline,
+                responses={"operator_confirm_full_insertion_path_clear": False},
+            )
+
+            with self.assertRaises(WorkflowFail) as captured:
+                EbsdWorkflow().run(context)
+
+            self.assertEqual(
+                "detector_full_insertion_collision_risk",
+                captured.exception.reason,
+            )
+            self.assertEqual(
+                "safe_inserted",
+                captured.exception.details["detector_current_position"],
+            )
+            names = [item[1] for item in timeline]
+            self.assertIn("move_to_safe_inserted_position", names)
+            self.assertIn("hover_full_inserted_button", names)
+            self.assertNotIn("move_to_full_inserted_position", names)
+            self.assertNotIn("acquire_inserted_detector_image", names)
+            self.assertNotIn("open_live_points", names)
+            self.assertNotIn("open_map_acquisition", names)
+
+    def test_manual_stop_is_armed_before_wait_and_never_clicked_by_workflow(self) -> None:
+        for move_result in ("abort", "stopped_by_operator"):
+            with self.subTest(move_result=move_result):
+                with tempfile.TemporaryDirectory() as temp_dir:
+                    root = Path(temp_dir)
+                    image_path = root / "detector.png"
+                    write_checkerboard(image_path)
+                    timeline = []
+                    workspace = make_ready_workspace(root)
+                    workspace["defaults"]["timing"]["detector_move_wait_s"] = 1.0
+                    config = FakeConfig(workspace, root)
+                    context = RecordingContext(
+                        config,
+                        RecordingGui(image_path, timeline),
+                        root / "run",
+                        timeline,
+                        responses={
+                            "operator_report_safe_insertion_result": move_result
+                        },
+                    )
+
+                    with self.assertRaisesRegex(
+                        WorkflowFail,
+                        "detector_safe_insertion_not_completed_safely",
+                    ):
+                        EbsdWorkflow().run(context)
+
+                    names = [item[1] for item in timeline]
+                    move_index = names.index("move_to_safe_inserted_position")
+                    armed_index = names.index("arm_manual_stop_for_safe_insertion")
+                    wait_index = names.index("wait_safe_insertion_motion:1")
+                    self.assertLess(move_index, armed_index)
+                    self.assertLess(armed_index, wait_index)
+                    stop_clicks = [
+                        item
+                        for item in timeline
+                        if item[0] == "click"
+                        and item[1] == "stop_safe_insertion_movement"
+                    ]
+                    self.assertEqual(
+                        [],
+                        stop_clicks,
+                        "terminal status reporting must never issue a delayed stop",
+                    )
+                    self.assertNotIn("hover_full_inserted_button", names)
+
+    def test_acquire_image_rejection_blocks_live_points_map_and_export(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            image_path = root / "detector.png"
+            write_checkerboard(image_path)
+            timeline = []
+            config = FakeConfig(make_ready_workspace(root), root)
+            context = RecordingContext(
+                config,
+                RecordingGui(image_path, timeline),
+                root / "run",
+                timeline,
+                responses={"operator_confirm_inserted_pattern_acquired": False},
+            )
+
+            with self.assertRaises(WorkflowFail) as captured:
+                EbsdWorkflow().run(context)
+
+            self.assertEqual(
+                "inserted_detector_image_not_confirmed",
+                captured.exception.reason,
+            )
+            self.assertEqual(
+                "full_inserted",
+                captured.exception.details["detector_current_position"],
+            )
+            names = [item[1] for item in timeline]
+            self.assertIn("acquire_inserted_detector_image", names)
+            self.assertNotIn("open_live_points", names)
+            self.assertNotIn("open_map_acquisition", names)
+            self.assertNotIn("open_file_menu_ang", names)
+
+    def test_index_quality_average_equal_28_blocks_map_and_export(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            image_path = root / "detector.png"
+            write_checkerboard(image_path)
+            timeline = []
+            config = FakeConfig(make_ready_workspace(root), root)
+            equal_iq = {
+                name: 28.0
+                for name in (
+                    "operator_enter_index_quality_center",
+                    "operator_enter_index_quality_upper_left",
+                    "operator_enter_index_quality_upper_right",
+                    "operator_enter_index_quality_lower_left",
+                    "operator_enter_index_quality_lower_right",
+                )
+            }
+            context = RecordingContext(
+                config,
+                RecordingGui(image_path, timeline),
+                root / "run",
+                timeline,
+                responses=equal_iq,
+            )
+
+            with self.assertRaisesRegex(WorkflowFail, "index_quality_gate_failed"):
+                EbsdWorkflow().run(context)
+
+            names = [item[1] for item in timeline]
+            self.assertEqual(5, sum(str(name).startswith("sample_live_point_") for name in names))
+            self.assertNotIn("open_map_acquisition", names)
+            self.assertNotIn("start_map_acquisition", names)
+            self.assertNotIn("open_file_menu_ang", names)
+            self.assertNotIn("open_file_menu_hdf5", names)
+            exports = Path(config.data["defaults"]["export"]["directory"])
+            self.assertEqual([], list(exports.glob("*.ang")))
+            self.assertEqual([], list(exports.glob("*.h5")))
+            self.assertFalse(
+                context.state.data["75_live_points_quality_gate"]["passed"]
+            )
+
+    def test_index_quality_average_below_28_blocks_map_and_export(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            image_path = root / "detector.png"
+            write_checkerboard(image_path)
+            timeline = []
+            config = FakeConfig(make_ready_workspace(root), root)
+            below_iq = {
+                name: 27.99
+                for name in (
+                    "operator_enter_index_quality_center",
+                    "operator_enter_index_quality_upper_left",
+                    "operator_enter_index_quality_upper_right",
+                    "operator_enter_index_quality_lower_left",
+                    "operator_enter_index_quality_lower_right",
+                )
+            }
+            context = RecordingContext(
+                config,
+                RecordingGui(image_path, timeline),
+                root / "run",
+                timeline,
+                responses=below_iq,
+            )
+
+            with self.assertRaises(WorkflowFail) as captured:
+                EbsdWorkflow().run(context)
+
+            self.assertEqual("index_quality_gate_failed", captured.exception.reason)
+            self.assertLess(
+                captured.exception.details["average_index_quality"],
+                28.0,
+            )
+            names = [item[1] for item in timeline]
+            self.assertNotIn("open_map_acquisition", names)
+            self.assertNotIn("open_file_menu_ang", names)
+
+    def test_non_finite_index_quality_is_rejected_before_map(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            image_path = root / "detector.png"
+            write_checkerboard(image_path)
+            timeline = []
+            config = FakeConfig(make_ready_workspace(root), root)
+            context = RecordingContext(
+                config,
+                RecordingGui(image_path, timeline),
+                root / "run",
+                timeline,
+                responses={"operator_enter_index_quality_center": float("nan")},
+            )
+
+            with self.assertRaisesRegex(WorkflowFail, "invalid_index_quality"):
+                EbsdWorkflow().run(context)
+
+            names = [item[1] for item in timeline]
+            self.assertNotIn("open_map_acquisition", names)
+            self.assertNotIn("open_file_menu_ang", names)
+
     def test_full_workflow_sequence_with_recording_gui(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
             image_path = root / "detector.png"
-            checkerboard = Image.new("L", (64, 64))
-            checkerboard.putdata(
-                [
-                    255 if (x + y) % 2 else 0
-                    for y in range(64)
-                    for x in range(64)
-                ]
-            )
-            checkerboard.convert("RGB").save(image_path)
+            write_checkerboard(image_path)
             timeline = []
             config = FakeConfig(make_ready_workspace(root), root)
             gui = RecordingGui(image_path, timeline)
@@ -441,7 +754,18 @@ class EbsdWorkflowTests(unittest.TestCase):
                 "operator_confirm_tilt_correction_enabled": "apreo",
                 "operator_confirm_tilt_correction_ready": "apreo",
                 "operator_confirm_xtalview_foreground": "xtalview",
+                "operator_confirm_detector_idle_ready": "xtalview",
+                "operator_confirm_safe_insertion_path_clear": "xtalview",
+                "operator_report_safe_insertion_result": "xtalview",
+                "operator_confirm_full_insertion_path_clear": "xtalview",
+                "operator_report_full_insertion_result": "xtalview",
+                "operator_confirm_inserted_pattern_acquired": "xtalview",
                 "operator_confirm_active_phases": "xtalview",
+                "operator_enter_index_quality_center": "xtalview",
+                "operator_enter_index_quality_upper_left": "xtalview",
+                "operator_enter_index_quality_upper_right": "xtalview",
+                "operator_enter_index_quality_lower_left": "xtalview",
+                "operator_enter_index_quality_lower_right": "xtalview",
                 "operator_confirm_total_acquisition_time": "xtalview",
                 "operator_confirm_map_complete": "xtalview",
             }
@@ -471,13 +795,135 @@ class EbsdWorkflowTests(unittest.TestCase):
             self.assertLess(names.index("turn_on_ebsd_mode"), names.index("go_to_ebsd_region"))
             self.assertLess(names.index("move_to_sample_position"), names.index("link_z_to_fwd"))
             self.assertLess(names.index("auto_exposure_f9"), names.index("enable_tilt_correction"))
+            self.assertLess(
+                names.index("open_detector_setup"),
+                names.index("hover_safe_inserted_button"),
+            )
+            self.assertLess(
+                names.index("hover_safe_inserted_button"),
+                names.index("move_to_safe_inserted_position"),
+            )
+            safe_hover_index = names.index("hover_safe_inserted_button")
+            safe_click_index = names.index("move_to_safe_inserted_position")
+            safe_pre_click = timeline[safe_hover_index + 1 : safe_click_index]
+            self.assertTrue(
+                any(
+                    item[0] == "screenshot"
+                    and set(item[1]) == {"chamber_front", "insertion_status"}
+                    for item in safe_pre_click
+                )
+            )
+            self.assertIn(
+                "operator_confirm_safe_insertion_path_clear",
+                [item[1] for item in safe_pre_click],
+            )
+            self.assertIn(
+                "return_to_xtalview_after_operator_confirm_safe_insertion_path_clear",
+                [item[1] for item in safe_pre_click],
+            )
+            self.assertLess(
+                names.index("move_to_safe_inserted_position"),
+                names.index("arm_manual_stop_for_safe_insertion"),
+            )
+            self.assertLess(
+                names.index("arm_manual_stop_for_safe_insertion"),
+                names.index("hover_full_inserted_button"),
+            )
+            self.assertLess(
+                names.index("hover_full_inserted_button"),
+                names.index("move_to_full_inserted_position"),
+            )
+            full_hover_index = names.index("hover_full_inserted_button")
+            full_click_index = names.index("move_to_full_inserted_position")
+            full_pre_click = timeline[full_hover_index + 1 : full_click_index]
+            self.assertTrue(
+                any(
+                    item[0] == "screenshot"
+                    and set(item[1]) == {"chamber_front", "insertion_status"}
+                    for item in full_pre_click
+                )
+            )
+            self.assertIn(
+                "operator_confirm_full_insertion_path_clear",
+                [item[1] for item in full_pre_click],
+            )
+            self.assertIn(
+                "return_to_xtalview_after_operator_confirm_full_insertion_path_clear",
+                [item[1] for item in full_pre_click],
+            )
+            self.assertLess(
+                names.index("move_to_full_inserted_position"),
+                names.index("arm_manual_stop_for_full_insertion"),
+            )
+            self.assertLess(
+                names.index("arm_manual_stop_for_full_insertion"),
+                names.index("acquire_inserted_detector_image"),
+            )
+            self.assertLess(
+                names.index("acquire_inserted_detector_image"),
+                names.index("open_live_points"),
+            )
             self.assertLess(names.index("open_live_points"), names.index("open_map_acquisition"))
             self.assertLess(names.index("start_map_acquisition"), names.index("open_file_menu_ang"))
             right_click = next(
                 item for item in timeline if item[1] == "open_map_context_menu"
             )
-            self.assertEqual("right", right_click[2])
+            self.assertEqual("right", right_click[2]["button"])
+            samples = [
+                item for item in timeline if str(item[1]).startswith("sample_live_point_")
+            ]
+            self.assertEqual(5, len(samples))
+            left, top, right, bottom = config.region("xtal_detector_pattern_view")
+            expected_local_points = {
+                (0.5, 0.5),
+                (0.25, 0.25),
+                (0.75, 0.25),
+                (0.25, 0.75),
+                (0.75, 0.75),
+            }
+            expected_screen_points = {
+                (
+                    left + x * (right - left),
+                    top + y * (bottom - top),
+                )
+                for x, y in expected_local_points
+            }
+            actual_screen_points = {
+                (item[2]["x"], item[2]["y"]) for item in samples
+            }
+            self.assertEqual(
+                expected_screen_points,
+                actual_screen_points,
+            )
+            safe_click = next(
+                item for item in timeline if item[1] == "move_to_safe_inserted_position"
+            )
+            full_click = next(
+                item for item in timeline if item[1] == "move_to_full_inserted_position"
+            )
+            safe_rect = config.control("xtal_move_safe_inserted")
+            full_rect = config.control("xtal_move_full_inserted")
+            self.assertAlmostEqual(
+                (safe_rect[0] + safe_rect[2]) / 2.0,
+                safe_click[2]["x"],
+            )
+            self.assertAlmostEqual(
+                (full_rect[0] + full_rect[2]) / 2.0,
+                full_click[2]["x"],
+            )
+            self.assertGreater(
+                safe_click[2]["x"],
+                full_click[2]["x"],
+                "Safe is to the right of Full in the annotated UI",
+            )
+            self.assertAlmostEqual(
+                28.2,
+                result.data["live_points_quality"]["average_index_quality"],
+            )
+            self.assertTrue(result.data["live_points_quality"]["passed"])
             self.assertEqual("complete", context.state.data["last_completed_stage"])
+            self.assertIn("65_xtal_detector_ready", context.checkpoints)
+            self.assertIn("75_live_points_quality_passed", context.checkpoints)
             self.assertIn("99_complete", context.checkpoints)
 
 
