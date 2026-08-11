@@ -29,16 +29,14 @@ from workflow_lib.image_processing import (
     calculate_laplacian_sharpness,
     rotate_quarter_turn,
 )
-from workflow_lib.operator_input import (
-    prompt_detector_move_result,
-    prompt_duration_seconds,
-    prompt_float,
-    prompt_yes_no,
-)
+from workflow_lib.state_reader import EbsdStateReader, OperatorStateReader
 
 
 class EbsdWorkflow:
     """Traceable Apreo + xTALView EBSD acquisition workflow."""
+
+    def __init__(self, state_reader: EbsdStateReader | None = None) -> None:
+        self._state_reader = state_reader
 
     SMOKE_REGIONS = (
         "detector_view_1",
@@ -160,34 +158,14 @@ class EbsdWorkflow:
         health = ctx.gui.health()
         if not isinstance(health, dict) or health.get("status") != "ok":
             raise WorkflowFail("gui_runtime_unhealthy", {"health": health})
-        foreground_confirmed = settings.apreo_foreground_confirmed
-        if settings.operator_input_enabled:
-            foreground_confirmed = self._operator_prompt_and_refocus(
-                ctx,
-                settings,
-                name="operator_confirm_apreo_foreground",
-                fn=prompt_yes_no,
-                target_app="Apreo",
-                prompt=(
-                    "请将 Apreo 置于前台并确认界面与标注的 1920x1200 布局一致；"
-                    "然后直接切回本终端输入 yes（输入后会自动切回 Apreo）： "
-                ),
-            )
+        reader = self._reader(ctx, settings)
+        foreground_confirmed = reader.confirm_apreo_foreground(
+            settings.apreo_foreground_confirmed
+        ).value
         if not foreground_confirmed:
             raise WorkflowFail("apreo_foreground_not_confirmed", {})
 
-        fresh_run_confirmed = self._operator_prompt_and_refocus(
-            ctx,
-            settings,
-            name="operator_confirm_fresh_full_run",
-            fn=prompt_yes_no,
-            target_app="Apreo",
-            prompt=(
-                "请确认这是一次有意启动的全新完整采集，上一失败/中断流程没有待恢复的"
-                "平台移动或 Map Acquisition，Apreo 与 xTALView 均处于空闲安全状态；"
-                "最后将 Apreo 置于前台并直接切回本终端输入 yes： "
-            ),
-        )
+        fresh_run_confirmed = reader.confirm_fresh_full_run().value
         if not fresh_run_confirmed:
             raise WorkflowFail(
                 "fresh_full_run_not_confirmed",
@@ -222,7 +200,8 @@ class EbsdWorkflow:
             "settings": settings.state_snapshot(),
             "limitations": [
                 "application focus, playback, stage Z, phases, acquisition time, and "
-                "completion are operator-confirmed inputs",
+                "completion come from the configured state reader; production defaults "
+                "to operator-confirmed inputs",
                 "phase dialog and export controls require completed coordinates",
                 "screen size validation does not prove that the expected application is foreground",
             ],
@@ -233,17 +212,8 @@ class EbsdWorkflow:
 
     def enter_ebsd_region(self, ctx, settings: EbsdRunSettings) -> None:
         with ctx.trace.span("enter_ebsd_region", {"region": settings.region}):
-            ebsd_mode_enabled = self._operator_prompt_and_refocus(
-                ctx,
-                settings,
-                name="operator_confirm_ebsd_mode_enabled",
-                fn=prompt_yes_no,
-                target_app="Apreo",
-                prompt=(
-                    "请检查 Apreo：EBSD mode 当前是否已经开启？最后将 Apreo 置于"
-                    "前台并直接切回本终端输入 yes 或 no： "
-                ),
-            )
+            reader = self._reader(ctx, settings)
+            ebsd_mode_enabled = reader.read_ebsd_mode_enabled().value
             if not ebsd_mode_enabled:
                 click_control(
                     ctx,
@@ -255,17 +225,7 @@ class EbsdWorkflow:
                     settings.control_wait_s,
                     name="wait_ebsd_panel",
                 )
-            mode_ready = self._operator_prompt_and_refocus(
-                ctx,
-                settings,
-                name="operator_confirm_ebsd_mode_ready",
-                fn=prompt_yes_no,
-                target_app="Apreo",
-                prompt=(
-                    "请确认 Apreo 的 EBSD mode 现在已开启且详细参数面板已显示；"
-                    "然后直接切回本终端输入 yes： "
-                ),
-            )
+            mode_ready = reader.confirm_ebsd_mode_ready().value
             if not mode_ready:
                 raise WorkflowFail("ebsd_mode_not_confirmed", {})
 
@@ -287,17 +247,9 @@ class EbsdWorkflow:
                     "ebsd_parameter_panel": ctx.config.region("ebsd_parameter_panel")
                 }
             )
-            move_complete = self._operator_prompt_and_refocus(
-                ctx,
-                settings,
-                name="operator_confirm_region_move_complete",
-                fn=prompt_yes_no,
-                target_app="Apreo",
-                prompt=(
-                    f"请确认 Go To 已完成且 Apreo 当前 Region 为 {settings.region}，"
-                    "平台不再移动；然后直接切回本终端输入 yes： "
-                ),
-            )
+            move_complete = reader.confirm_region_move_complete(
+                settings.region
+            ).value
             if not move_complete:
                 raise WorkflowFail(
                     "region_move_not_confirmed",
@@ -340,19 +292,13 @@ class EbsdWorkflow:
             evidence = ctx.gui.screenshot(
                 crops={"detector_view_1": ctx.config.region("detector_view_1")}
             )
-            parameters_confirmed = self._operator_prompt_and_refocus(
-                ctx,
-                settings,
-                name="operator_confirm_detector_parameters",
-                fn=prompt_yes_no,
-                target_app="Apreo",
-                prompt=(
-                    "请确认 Apreo 探测器参数栏已显示 "
-                    f"{settings.setup_magnification_x}x、"
-                    f"{settings.accelerating_voltage_kv:.2f} kV、"
-                    f"{settings.beam_current_na:g} nA；然后直接切回本终端输入 yes： "
-                ),
-            )
+            parameters_confirmed = self._reader(
+                ctx, settings
+            ).confirm_detector_parameters(
+                settings.setup_magnification_x,
+                settings.accelerating_voltage_kv,
+                settings.beam_current_na,
+            ).value
             if not parameters_confirmed:
                 raise WorkflowFail(
                     "detector_parameters_not_confirmed",
@@ -401,19 +347,10 @@ class EbsdWorkflow:
                 )
                 rotated_top_path = str(ctx.artifacts.abs_path(artifact))
 
-            playback_confirmed = settings.playback_confirmed
-            if settings.operator_input_enabled:
-                playback_confirmed = self._operator_prompt_and_refocus(
-                    ctx,
-                    settings,
-                    name="operator_confirm_view_playback",
-                    fn=prompt_yes_no,
-                    target_app="Apreo",
-                    prompt=(
-                        "请在 Apreo 中确认移动视图及探测器视图均为播放状态；"
-                        "然后直接切回本终端输入 yes（输入后会自动切回 Apreo）： "
-                    ),
-                )
+            reader = self._reader(ctx, settings)
+            playback_confirmed = reader.confirm_view_playback(
+                settings.playback_confirmed
+            ).value
             if not playback_confirmed:
                 raise WorkflowFail(
                     "view_playback_not_confirmed",
@@ -437,17 +374,7 @@ class EbsdWorkflow:
                     "chamber_front_view": ctx.config.region("chamber_front_view"),
                 }
             )
-            move_complete = self._operator_prompt_and_refocus(
-                ctx,
-                settings,
-                name="operator_confirm_sample_move_complete",
-                fn=prompt_yes_no,
-                target_app="Apreo",
-                prompt=(
-                    "请确认双击定位后的样品台移动已经完成、平台不再移动且样品位于"
-                    "目标位置；然后直接切回本终端输入 yes： "
-                ),
-            )
+            move_complete = reader.confirm_sample_move_complete().value
             if not move_complete:
                 raise WorkflowFail(
                     "sample_move_not_confirmed",
@@ -475,21 +402,15 @@ class EbsdWorkflow:
             evidence = ctx.gui.screenshot(
                 crops={"stage_z": ctx.config.region("apreo_stage_z_value")}
             )
-            stage_z = settings.confirmed_stage_z_mm
-            confirmation_source = "workspace"
-            if settings.operator_input_enabled or stage_z is None:
-                stage_z = self._operator_prompt_and_refocus(
-                    ctx,
-                    settings,
-                    name="operator_confirm_stage_z_mm",
-                    fn=prompt_float,
-                    target_app="Apreo",
-                    prompt=(
-                        "请读取 Apreo 中 Link Z to FWD 后显示的 Stage Z/FWD 数值；"
-                        "然后直接切回本终端输入毫米值（输入后会自动切回 Apreo）： "
-                    ),
-                )
-                confirmation_source = "operator_input"
+            observation = self._reader(ctx, settings).read_stage_z_fwd_mm(
+                settings.confirmed_stage_z_mm
+            )
+            stage_z = float(observation.value)
+            confirmation_source = (
+                "operator_input"
+                if observation.source == "operator"
+                else observation.source
+            )
             if (
                 stage_z is None
                 or not math.isfinite(stage_z)
@@ -519,17 +440,8 @@ class EbsdWorkflow:
             click_control(ctx, "apreo_position_ebsd", name="open_move_to_ebsd")
             wait_chunked(ctx, settings.control_wait_s, name="wait_move_to_ebsd_dialog")
             dialog = ctx.gui.screenshot()
-            dialog_confirmed = self._operator_prompt_and_refocus(
-                ctx,
-                settings,
-                name="operator_confirm_move_to_ebsd_dialog",
-                fn=prompt_yes_no,
-                target_app="Apreo",
-                prompt=(
-                    "请确认 Move to EBSD position 对话框已经显示，且确认移动是安全的；"
-                    "然后直接切回本终端输入 yes： "
-                ),
-            )
+            reader = self._reader(ctx, settings)
+            dialog_confirmed = reader.confirm_move_to_ebsd_dialog().value
             if not dialog_confirmed:
                 raise WorkflowFail(
                     "move_to_ebsd_dialog_not_confirmed",
@@ -542,17 +454,7 @@ class EbsdWorkflow:
                 name="wait_ebsd_position_move",
             )
             after = ctx.gui.screenshot()
-            move_complete = self._operator_prompt_and_refocus(
-                ctx,
-                settings,
-                name="operator_confirm_ebsd_position_complete",
-                fn=prompt_yes_no,
-                target_app="Apreo",
-                prompt=(
-                    "请确认 Move to EBSD position 已完成、确认对话框已关闭且平台不再"
-                    "移动；然后直接切回本终端输入 yes： "
-                ),
-            )
+            move_complete = reader.confirm_ebsd_position_complete().value
             if not move_complete:
                 raise WorkflowFail(
                     "ebsd_position_move_not_confirmed",
@@ -591,17 +493,8 @@ class EbsdWorkflow:
                 wait_s=settings.control_wait_s,
                 name="set_final_magnification",
             )
-            tilt_correction_enabled = self._operator_prompt_and_refocus(
-                ctx,
-                settings,
-                name="operator_confirm_tilt_correction_enabled",
-                fn=prompt_yes_no,
-                target_app="Apreo",
-                prompt=(
-                    "请检查 Apreo：Tilt Correction 当前是否已经勾选？最后将 Apreo "
-                    "置于前台并直接切回本终端输入 yes 或 no： "
-                ),
-            )
+            reader = self._reader(ctx, settings)
+            tilt_correction_enabled = reader.read_tilt_correction_enabled().value
             if not tilt_correction_enabled:
                 click_control(
                     ctx,
@@ -613,17 +506,7 @@ class EbsdWorkflow:
                     settings.control_wait_s,
                     name="wait_tilt_correction",
                 )
-            tilt_ready = self._operator_prompt_and_refocus(
-                ctx,
-                settings,
-                name="operator_confirm_tilt_correction_ready",
-                fn=prompt_yes_no,
-                target_app="Apreo",
-                prompt=(
-                    "请确认最终倍率正确且 Tilt Correction 现在已经勾选；"
-                    "然后直接切回本终端输入 yes： "
-                ),
-            )
+            tilt_ready = reader.confirm_tilt_correction_ready().value
             if not tilt_ready:
                 raise WorkflowFail("tilt_correction_not_confirmed", {})
             evidence = ctx.gui.screenshot(
@@ -752,20 +635,10 @@ class EbsdWorkflow:
 
     def prepare_xtal_detector(self, ctx, settings: EbsdRunSettings) -> None:
         with ctx.trace.span("prepare_xtal_detector"):
-            if settings.xtalview_foreground_mode == "operator_assisted":
-                confirmed = self._operator_prompt_and_refocus(
-                    ctx,
-                    settings,
-                    name="operator_confirm_xtalview_foreground",
-                    fn=prompt_yes_no,
-                    target_app="xTALView",
-                    prompt=(
-                        "请将 xTALView 置于前台并确认界面与标注布局一致；"
-                        "然后直接切回本终端输入 yes（输入后会自动切回 xTALView）： "
-                    ),
-                )
-                if not confirmed:
-                    raise WorkflowFail("xtalview_foreground_not_confirmed", {})
+            reader = self._reader(ctx, settings)
+            confirmed = reader.confirm_xtalview_foreground().value
+            if not confirmed:
+                raise WorkflowFail("xtalview_foreground_not_confirmed", {})
             wait_chunked(
                 ctx,
                 settings.xtalview_transition_wait_s,
@@ -785,17 +658,7 @@ class EbsdWorkflow:
                     ),
                 }
             )
-            idle_confirmed = self._operator_prompt_and_refocus(
-                ctx,
-                settings,
-                name="operator_confirm_detector_idle_ready",
-                fn=prompt_yes_no,
-                target_app="xTALView",
-                prompt=(
-                    "请确认 Detector Setup 已打开、State 为 Ready、探头没有移动且 CCD "
-                    "Camera 正视图可用；然后直接切回本终端输入 yes： "
-                ),
-            )
+            idle_confirmed = reader.confirm_detector_idle_ready().value
             if not idle_confirmed:
                 raise WorkflowFail(
                     "detector_not_idle_ready",
@@ -836,17 +699,7 @@ class EbsdWorkflow:
                     "chamber_front": ctx.config.region("xtal_chamber_front_view"),
                 }
             )
-            image_confirmed = self._operator_prompt_and_refocus(
-                ctx,
-                settings,
-                name="operator_confirm_inserted_pattern_acquired",
-                fn=prompt_yes_no,
-                target_app="xTALView",
-                prompt=(
-                    "请确认 acquire new image 已完成，探测器视图已更新且探头仍无接触；"
-                    "然后直接切回本终端输入 yes： "
-                ),
-            )
+            image_confirmed = reader.confirm_inserted_pattern_acquired().value
             if not image_confirmed:
                 raise WorkflowFail(
                     "inserted_detector_image_not_confirmed",
@@ -876,7 +729,6 @@ class EbsdWorkflow:
         position: str,
         control_name: str,
     ) -> dict:
-        display_name = "Safe Inserted" if position == "safe" else "Full Inserted"
         move_to_control(
             ctx,
             control_name,
@@ -895,18 +747,8 @@ class EbsdWorkflow:
                 ),
             }
         )
-        path_clear = self._operator_prompt_and_refocus(
-            ctx,
-            settings,
-            name=f"operator_confirm_{position}_insertion_path_clear",
-            fn=prompt_yes_no,
-            target_app="xTALView",
-            prompt=(
-                f"鼠标当前仅悬停在 Move to {display_name} Position，尚未点击。"
-                "请观察 CCD Camera 正视图并确认探头路径与样品没有接触风险；"
-                "然后直接切回本终端输入 yes 或 no： "
-            ),
-        )
+        reader = self._reader(ctx, settings)
+        path_clear = reader.confirm_detector_path_clear(position).value
         if not path_clear:
             raise WorkflowFail(
                 f"detector_{position}_insertion_collision_risk",
@@ -945,20 +787,7 @@ class EbsdWorkflow:
                 ),
             }
         )
-        move_result = self._operator_prompt_and_refocus(
-            ctx,
-            settings,
-            name=f"operator_report_{position}_insertion_result",
-            fn=prompt_detector_move_result,
-            target_app="xTALView",
-            prompt=(
-                "移动期间必须留在 xTALView 持续观察；鼠标已预置在 Stop Movement，"
-                "如有风险请直接在 xTALView 中点击，切勿等待终端。"
-                f"移动结束后，请确认探头已到达 {display_name}、State 为 Ready 且没有接触。"
-                "输入 complete 表示安全完成；若已在界面中人工停止则输入 stopped；"
-                "其他已人工处置或状态不明时输入 abort： "
-            ),
-        )
+        move_result = reader.report_detector_move_result(position).value
         if move_result == "complete_clear":
             return {
                 "position": position,
@@ -1035,19 +864,9 @@ class EbsdWorkflow:
                     "active_phases": ctx.config.region("xtal_active_phases_table")
                 }
             )
-            phases_confirmed = not settings.operator_input_enabled
-            if settings.operator_input_enabled:
-                phases_confirmed = self._operator_prompt_and_refocus(
-                    ctx,
-                    settings,
-                    name="operator_confirm_active_phases",
-                    fn=prompt_yes_no,
-                    target_app="xTALView",
-                    prompt=(
-                        "请在 xTALView 中确认所有要求材质均已出现在 Active Phases；"
-                        "然后直接切回本终端输入 yes（输入后会自动切回 xTALView）： "
-                    ),
-                )
+            phases_confirmed = self._reader(
+                ctx, settings
+            ).confirm_active_phases(settings.material_phases).value
             if not phases_confirmed:
                 raise WorkflowFail(
                     "active_phases_not_confirmed",
@@ -1095,18 +914,10 @@ class EbsdWorkflow:
                         ),
                     }
                 )
-                index_quality = self._operator_prompt_and_refocus(
-                    ctx,
-                    settings,
-                    name=f"operator_enter_index_quality_{point_name}",
-                    fn=prompt_float,
-                    target_app="xTALView",
-                    prompt=(
-                        f"请读取 {point_name} 采样点 Phases analysis results 中的 "
-                        "Index Quality；然后直接切回本终端输入原始数值： "
-                    ),
+                observation = self._reader(ctx, settings).read_index_quality(
+                    point_name
                 )
-                index_quality = float(index_quality)
+                index_quality = float(observation.value)
                 if not math.isfinite(index_quality) or index_quality < 0:
                     raise WorkflowFail(
                         "invalid_index_quality",
@@ -1122,6 +933,7 @@ class EbsdWorkflow:
                     "point": point_name,
                     "region_norm": [x, y],
                     "index_quality": index_quality,
+                    "observation_source": observation.source,
                     "detector_pattern": evidence.crop("detector_pattern"),
                     "phase_analysis": evidence.crop("phase_analysis"),
                 }
@@ -1190,21 +1002,15 @@ class EbsdWorkflow:
                     ),
                 }
             )
-            total_acquisition_time_s = settings.total_acquisition_time_s
-            time_source = "workspace"
-            if settings.operator_input_enabled or total_acquisition_time_s is None:
-                total_acquisition_time_s = self._operator_prompt_and_refocus(
-                    ctx,
-                    settings,
-                    name="operator_confirm_total_acquisition_time",
-                    fn=prompt_duration_seconds,
-                    target_app="xTALView",
-                    prompt=(
-                        "请读取 xTALView 的 Total Acquisition Time；然后直接切回本终端"
-                        "输入秒数、MM:SS 或 HH:MM:SS（输入后会自动切回 xTALView）： "
-                    ),
-                )
-                time_source = "operator_input"
+            time_observation = self._reader(
+                ctx, settings
+            ).read_total_acquisition_time_s(settings.total_acquisition_time_s)
+            total_acquisition_time_s = float(time_observation.value)
+            time_source = (
+                "operator_input"
+                if time_observation.source == "operator"
+                else time_observation.source
+            )
             if (
                 total_acquisition_time_s is None
                 or not math.isfinite(total_acquisition_time_s)
@@ -1242,19 +1048,10 @@ class EbsdWorkflow:
             evidence = ctx.gui.screenshot(
                 crops={"map_view": ctx.config.region("xtal_map_view")}
             )
-            completion_confirmed = not settings.operator_input_enabled
-            if settings.operator_input_enabled:
-                completion_confirmed = self._operator_prompt_and_refocus(
-                    ctx,
-                    settings,
-                    name="operator_confirm_map_complete",
-                    fn=prompt_yes_no,
-                    target_app="xTALView",
-                    prompt=(
-                        "请在 xTALView 中确认 Map Acquisition 已成功完成；"
-                        "然后直接切回本终端输入 yes（输入后会自动切回 xTALView）： "
-                    ),
-                )
+            completion_observation = self._reader(
+                ctx, settings
+            ).confirm_map_complete()
+            completion_confirmed = bool(completion_observation.value)
             if not completion_confirmed:
                 raise WorkflowFail(
                     "map_acquisition_not_confirmed",
@@ -1270,6 +1067,7 @@ class EbsdWorkflow:
                         if settings.operator_input_enabled
                         else "configured total time plus safety buffer"
                     ),
+                    "confirmation_source": completion_observation.source,
                     "evidence": evidence.crop("map_view"),
                 },
             )
@@ -1425,6 +1223,15 @@ class EbsdWorkflow:
             outputs={"evidence": evidence.screenshot_path},
         )
         return value
+
+    def _reader(self, ctx, settings: EbsdRunSettings) -> EbsdStateReader:
+        if self._state_reader is not None:
+            return self._state_reader
+        return OperatorStateReader(
+            ctx=ctx,
+            settings=settings,
+            prompt_gateway=self._operator_prompt_and_refocus,
+        )
 
     def _complete_stage(self, ctx, checkpoint: str, data: dict) -> None:
         state = {"status": "completed", **data}

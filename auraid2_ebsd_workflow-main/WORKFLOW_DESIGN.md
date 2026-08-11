@@ -23,6 +23,22 @@ _Apreo 与 xTALView 的操作顺序、安全门、质量门控和导出验收条
 | ANG/HDF5 | `export_results` | `95_ang_exported`、`96_hdf5_exported` |
 | 完成 | `run` | `99_complete` |
 
+## 状态读取边界
+
+Workflow 不再直接读取供应商 SDK 对象，也不在各阶段直接调用人工输入函数。所有环境观测统一通过
+`EbsdStateReader` 返回 `ObservationResult`；结果同时携带 `value`、`source`、`confidence` 和
+可选的 `evidence_path`。
+
+- `OperatorStateReader` 是默认生产实现，包装原有人工输入和 `Alt+Tab` 回焦流程，因此真实设备
+  流程的提示名称、确认时机与安全行为保持不变。
+- `MockEbsdEnvironment` 是测试中的共享状态；`MockGui` 的语义动作会修改该状态，
+  `MockStateReader` 再独立读取它。这样可以检测“GUI 调用返回 `ok`，但设备状态没有改变”的
+  false success。
+- `OcrStateReader` 是可选装饰器，目前覆盖 Stage Z/FWD、Index Quality 和
+  Total Acquisition Time 三类数值。它依赖注入的 `OcrBackend`；OCR 无法解析或后端异常时，
+  会回退到所配置的 Reader。项目尚未绑定具体 OCR 引擎，也不会默认启用 OCR。
+- 碰撞路径、设备到位和风险动作仍由默认的人工 Reader 确认；不能仅凭 OCR 数值绕过这些安全门。
+
 ## 🔄 采集主流程
 
 > ⚠️ **安全门：** 平台停止状态、Stage Z/FWD 数值、探头插入路径和 Map 完成状态必须由现场操作员确认。任一检查被否决时，流程在下一次硬件动作前终止；终止流程不会自动回撤已经插入的探头。
@@ -158,8 +174,8 @@ flowchart TB
 
 ## 🔍 当前无法自动验证的状态
 
-现有 Runtime 只能执行底层动作和截图，Agent 后端处于禁用状态，也没有 OCR。因此下列状态必须
-由操作员在运行现场确认：
+现有 Runtime 只能执行底层动作和截图，Agent 后端处于禁用状态，也没有配置具体 OCR/Vision
+后端。虽然已经提供可注入的 `OcrStateReader` 边界，但默认生产运行仍由操作员现场确认下列状态：
 
 - 相关视图是否处于播放状态；
 - Link Z 后实际 Stage Z/FWD 数值；

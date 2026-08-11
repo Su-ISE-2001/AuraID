@@ -22,12 +22,19 @@ for path in (PROJECT_ROOT, SDK_ROOT):
 
 from workflow_lib.configuration import (  # noqa: E402
     EbsdRunSettings,
+    LIVE_POINT_SAMPLES,
     REGION_COMBO_INDEX,
     validate_run_configuration,
 )
 from workflow_lib.gui_actions import safe_export_name, wait_chunked  # noqa: E402
+from workflow_lib.state_reader import OcrStateReader  # noqa: E402
 from workflows.ebsd import EbsdWorkflow  # noqa: E402
 from auraid2_workflow_sdk import WorkflowFail  # noqa: E402
+from fakes.mock_ebsd import (  # noqa: E402
+    MockEbsdEnvironment,
+    MockGui,
+    MockStateReader,
+)
 
 
 class FakeConfig:
@@ -148,64 +155,15 @@ class FocusScoreCaller:
         return fn(**kwargs)
 
 
-class RecordingGui:
-    def __init__(self, image_path: Path, timeline) -> None:
-        self.image_path = str(image_path)
-        self.timeline = timeline
-        self.pending_export: Path | None = None
+class ScriptedOcrBackend:
+    def __init__(self, texts) -> None:
+        self.texts = iter(texts)
 
-    def health(self):
-        self.timeline.append(("health", None, None))
-        return {
-            "status": "ok",
-            "dry_run": True,
-            "screen": {"width": 1920, "height": 1200},
-        }
+    def extract_text(self, image_path: str) -> str:
+        return next(self.texts)
 
-    def screenshot(self, target="screen", crops=None):
-        self.timeline.append(("screenshot", tuple((crops or {}).keys()), None))
-        return SimpleNamespace(
-            width=1920,
-            height=1200,
-            screenshot_path=self.image_path,
-            crops={name: self.image_path for name in (crops or {})},
-            crop=lambda name: self.image_path,
-        )
 
-    def click(self, x, y, button="left", name=None):
-        self.timeline.append(
-            ("click", name, {"button": button, "x": float(x), "y": float(y)})
-        )
-        return {"status": "ok"}
-
-    def move(self, x, y, name=None):
-        self.timeline.append(("move", name, {"x": float(x), "y": float(y)}))
-        return {"status": "ok"}
-
-    def double_click_region(self, region, x, y, name=None, **kwargs):
-        self.timeline.append(("double_click_region", name, (region, x, y)))
-        return {"status": "ok"}
-
-    def scroll_rect(self, control, clicks, sample="random", name=None):
-        self.timeline.append(("scroll_rect", name, (control, clicks, sample)))
-        return {"status": "ok"}
-
-    def wait(self, seconds, name="wait"):
-        self.timeline.append(("wait", name, seconds))
-        return {"status": "ok"}
-
-    def action(self, action, name=None):
-        self.timeline.append(("action", name, action))
-        if action.get("type") == "type_text":
-            text = str(action.get("text", ""))
-            if text.lower().endswith((".ang", ".h5", ".hdf5")):
-                self.pending_export = Path(text)
-        elif action.get("type") == "press" and action.get("key") == "enter":
-            if self.pending_export is not None:
-                self.pending_export.parent.mkdir(parents=True, exist_ok=True)
-                self.pending_export.write_bytes(b"mock-ebsd-export")
-                self.pending_export = None
-        return {"status": "ok"}
+RecordingGui = MockGui
 
 
 class RecordingContext:
@@ -710,6 +668,158 @@ class EbsdWorkflowTests(unittest.TestCase):
             self.assertNotIn("open_map_acquisition", names)
             self.assertNotIn("open_file_menu_ang", names)
 
+    def test_mock_state_reader_rejects_out_of_range_stage_z(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            image_path = root / "detector.png"
+            write_checkerboard(image_path)
+            timeline = []
+            environment = MockEbsdEnvironment(stage_z_fwd_mm=11.0)
+            gui = MockGui(image_path, timeline, environment)
+            context = RecordingContext(
+                FakeConfig(make_ready_workspace(root), root),
+                gui,
+                root / "run",
+                timeline,
+            )
+
+            with self.assertRaisesRegex(WorkflowFail, "stage_z_out_of_range"):
+                EbsdWorkflow(MockStateReader(environment)).run(context)
+
+            names = [item[1] for item in timeline]
+            self.assertNotIn("operator_confirm_stage_z_mm", names)
+            self.assertNotIn("open_move_to_ebsd", names)
+
+    def test_mock_state_reader_enforces_index_quality_gate(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            image_path = root / "detector.png"
+            write_checkerboard(image_path)
+            timeline = []
+            environment = MockEbsdEnvironment(
+                index_quality={name: 28.0 for name, _, _ in LIVE_POINT_SAMPLES}
+            )
+            gui = MockGui(image_path, timeline, environment)
+            context = RecordingContext(
+                FakeConfig(make_ready_workspace(root), root),
+                gui,
+                root / "run",
+                timeline,
+            )
+
+            with self.assertRaisesRegex(WorkflowFail, "index_quality_gate_failed"):
+                EbsdWorkflow(MockStateReader(environment)).run(context)
+
+            names = [item[1] for item in timeline]
+            self.assertFalse(
+                any(str(name).startswith("operator_enter_index_quality_") for name in names)
+            )
+            self.assertNotIn("start_map_acquisition", names)
+
+    def test_mock_reader_detects_gui_ok_without_map_state_change(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            image_path = root / "detector.png"
+            write_checkerboard(image_path)
+            timeline = []
+            environment = MockEbsdEnvironment()
+            gui = MockGui(
+                image_path,
+                timeline,
+                environment,
+                ignored_mutations={"start_map_acquisition"},
+            )
+            context = RecordingContext(
+                FakeConfig(make_ready_workspace(root), root),
+                gui,
+                root / "run",
+                timeline,
+            )
+
+            with self.assertRaisesRegex(
+                WorkflowFail, "map_acquisition_not_confirmed"
+            ):
+                EbsdWorkflow(MockStateReader(environment)).run(context)
+
+            names = [item[1] for item in timeline]
+            self.assertIn("start_map_acquisition", names)
+            self.assertNotIn("operator_confirm_map_complete", names)
+            self.assertNotIn("open_file_menu_ang", names)
+
+    def test_full_workflow_with_mock_environment_uses_no_operator_prompts(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            image_path = root / "detector.png"
+            write_checkerboard(image_path)
+            timeline = []
+            environment = MockEbsdEnvironment()
+            gui = MockGui(image_path, timeline, environment)
+            context = RecordingContext(
+                FakeConfig(make_ready_workspace(root), root),
+                gui,
+                root / "run",
+                timeline,
+            )
+
+            result = EbsdWorkflow(MockStateReader(environment)).run(context)
+
+            self.assertEqual("success", result.status)
+            self.assertEqual("ebsd", environment.stage_position)
+            self.assertEqual("full", environment.detector_position)
+            self.assertGreater(environment.detector_image_revision, 0)
+            self.assertEqual("completed", environment.map_status)
+            self.assertEqual({"nickel", "iron"}, {
+                phase.casefold() for phase in environment.active_phases
+            })
+            self.assertFalse(
+                any(
+                    item[0] == "call.python" and str(item[1]).startswith("operator_")
+                    for item in timeline
+                )
+            )
+            self.assertTrue(Path(result.data["exports"]["ang"]).is_file())
+            self.assertTrue(Path(result.data["exports"]["hdf5"]).is_file())
+
+    def test_ocr_state_reader_reads_numbers_and_falls_back_safely(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            image_path = root / "detector.png"
+            write_checkerboard(image_path)
+            timeline = []
+            environment = MockEbsdEnvironment(stage_z_fwd_mm=14.0)
+            fallback = MockStateReader(environment)
+            reader = OcrStateReader(
+                SimpleNamespace(
+                    gui=MockGui(image_path, timeline, environment),
+                    config=FakeConfig(make_ready_workspace(root), root),
+                ),
+                ScriptedOcrBackend(
+                    [
+                        "Stage Z 14.25 mm",
+                        "Index Quality: 31.5",
+                        "Total Acquisition Time 00:01:30",
+                        "unreadable",
+                    ]
+                ),
+                fallback,
+            )
+
+            stage_z = reader.read_stage_z_fwd_mm(None)
+            index_quality = reader.read_index_quality("center")
+            total_time = reader.read_total_acquisition_time_s(None)
+            fallback_stage_z = reader.read_stage_z_fwd_mm(None)
+
+            self.assertEqual((14.25, "ocr"), (stage_z.value, stage_z.source))
+            self.assertEqual(
+                (31.5, "ocr"),
+                (index_quality.value, index_quality.source),
+            )
+            self.assertEqual((90.0, "ocr"), (total_time.value, total_time.source))
+            self.assertEqual(
+                (14.0, "mock"),
+                (fallback_stage_z.value, fallback_stage_z.source),
+            )
+
     def test_full_workflow_sequence_with_recording_gui(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
@@ -922,6 +1032,14 @@ class EbsdWorkflowTests(unittest.TestCase):
             )
             self.assertTrue(result.data["live_points_quality"]["passed"])
             self.assertEqual("complete", context.state.data["last_completed_stage"])
+            self.assertEqual(
+                "operator_input",
+                context.state.data["40_fwd_verified"]["confirmation_source"],
+            )
+            self.assertEqual(
+                "operator_input",
+                context.state.data["80_map_ready"]["time_source"],
+            )
             self.assertIn("65_xtal_detector_ready", context.checkpoints)
             self.assertIn("75_live_points_quality_passed", context.checkpoints)
             self.assertIn("99_complete", context.checkpoints)

@@ -144,4 +144,5 @@ cd C:\Users\Howmu\code\AuraID\auraid2_gui_runtime-main\auraid2_gui_runtime-main
 & C:\Users\Howmu\.conda\envs\AuraID\python.exe -m unittest discover -s tests -v
 ```
 
-测试使用严格的 Recording GUI，不接触真实桌面或设备。
+测试使用共享 `MockEbsdEnvironment`、可改变状态的 `MockGui` 和独立读取状态的
+`MockStateReader`，不接触真实桌面或设备。它会区分“GUI 返回成功”和“环境状态确实改变”。
