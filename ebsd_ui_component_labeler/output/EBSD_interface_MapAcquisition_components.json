@@ -1,0 +1,333 @@
+{
+  "schema_version": "1.1",
+  "source_image": "C:\\Users\\Howmu\\code\\AuraID\\ebsd_ui_component_labeler\\input\\EBSD_interface_MapAcquisition.png",
+  "source_sha256": "322ca53f711f9600de5680498348d6b4d2047c2d894a024ee53cc6da880be0fe",
+  "image_size": {
+    "width_px": 1920,
+    "height_px": 1200
+  },
+  "coordinate_convention": {
+    "origin": "top_left",
+    "pixel_bbox": "[left, top, right, bottom], right/bottom exclusive",
+    "normalized_bbox": "pixel coordinates divided by image width/height",
+    "tag_order": "top-to-bottom rows, then left-to-right"
+  },
+  "line_thickness_px": 3,
+  "component_count": 6,
+  "components": [
+    {
+      "tag": "ui_001",
+      "name": "菜单栏",
+      "frame_bbox_px": [
+        3,
+        41,
+        310,
+        67
+      ],
+      "frame_bbox_norm": [
+        0.001563,
+        0.034167,
+        0.161458,
+        0.055833
+      ],
+      "interaction_bbox_px": [
+        6,
+        44,
+        307,
+        64
+      ],
+      "interaction_bbox_norm": [
+        0.003125,
+        0.036667,
+        0.159896,
+        0.053333
+      ],
+      "center_px": [
+        156.5,
+        54.0
+      ],
+      "center_norm": [
+        0.08151,
+        0.045
+      ],
+      "width_px": 301,
+      "height_px": 20,
+      "detection": {
+        "side_coverage": 1.0,
+        "border_area_ratio": 1.0,
+        "interior_ratio": 0.0,
+        "interior_span": 0.0,
+        "rectangularity": 0.951095,
+        "method": "enclosed_red_frame"
+      }
+    },
+    {
+      "tag": "ui_002",
+      "name": "探测器视图区域",
+      "frame_bbox_px": [
+        19,
+        115,
+        770,
+        615
+      ],
+      "frame_bbox_norm": [
+        0.009896,
+        0.095833,
+        0.401042,
+        0.5125
+      ],
+      "interaction_bbox_px": [
+        22,
+        118,
+        767,
+        612
+      ],
+      "interaction_bbox_norm": [
+        0.011458,
+        0.098333,
+        0.399479,
+        0.51
+      ],
+      "center_px": [
+        394.5,
+        365.0
+      ],
+      "center_norm": [
+        0.205469,
+        0.304167
+      ],
+      "width_px": 745,
+      "height_px": 494,
+      "detection": {
+        "side_coverage": 1.0,
+        "border_area_ratio": 1.0,
+        "interior_ratio": 0.0,
+        "interior_span": 0.0,
+        "rectangularity": 0.996642,
+        "method": "enclosed_red_frame"
+      }
+    },
+    {
+      "tag": "ui_003",
+      "name": "Resolution&Size",
+      "frame_bbox_px": [
+        793,
+        652,
+        1256,
+        900
+      ],
+      "frame_bbox_norm": [
+        0.413021,
+        0.543333,
+        0.654167,
+        0.75
+      ],
+      "interaction_bbox_px": [
+        796,
+        655,
+        1253,
+        897
+      ],
+      "interaction_bbox_norm": [
+        0.414583,
+        0.545833,
+        0.652604,
+        0.7475
+      ],
+      "center_px": [
+        1024.5,
+        776.0
+      ],
+      "center_norm": [
+        0.533594,
+        0.646667
+      ],
+      "width_px": 457,
+      "height_px": 242,
+      "detection": {
+        "side_coverage": 1.0,
+        "border_area_ratio": 1.504965,
+        "interior_ratio": 0.019314,
+        "interior_span": 0.673961,
+        "rectangularity": 0.993714,
+        "method": "enclosed_red_frame"
+      }
+    },
+    {
+      "tag": "ui_004",
+      "name": null,
+      "frame_bbox_px": [
+        1070,
+        672,
+        1195,
+        699
+      ],
+      "frame_bbox_norm": [
+        0.557292,
+        0.56,
+        0.622396,
+        0.5825
+      ],
+      "interaction_bbox_px": [
+        1073,
+        675,
+        1192,
+        696
+      ],
+      "interaction_bbox_norm": [
+        0.558854,
+        0.5625,
+        0.620833,
+        0.58
+      ],
+      "center_px": [
+        1132.5,
+        685.5
+      ],
+      "center_norm": [
+        0.589844,
+        0.57125
+      ],
+      "width_px": 119,
+      "height_px": 21,
+      "detection": {
+        "side_coverage": 1.0,
+        "border_area_ratio": 1.0,
+        "interior_ratio": 0.0,
+        "interior_span": 0.0,
+        "rectangularity": 0.947898,
+        "method": "enclosed_red_frame"
+      }
+    },
+    {
+      "tag": "ui_005",
+      "name": null,
+      "frame_bbox_px": [
+        863,
+        799,
+        1046,
+        832
+      ],
+      "frame_bbox_norm": [
+        0.449479,
+        0.665833,
+        0.544792,
+        0.693333
+      ],
+      "interaction_bbox_px": [
+        866,
+        802,
+        1043,
+        829
+      ],
+      "interaction_bbox_norm": [
+        0.451042,
+        0.668333,
+        0.543229,
+        0.690833
+      ],
+      "center_px": [
+        954.5,
+        815.5
+      ],
+      "center_norm": [
+        0.497135,
+        0.679583
+      ],
+      "width_px": 177,
+      "height_px": 27,
+      "detection": {
+        "side_coverage": 1.0,
+        "border_area_ratio": 1.0,
+        "interior_ratio": 0.0,
+        "interior_span": 0.0,
+        "rectangularity": 0.959738,
+        "method": "enclosed_red_frame"
+      }
+    },
+    {
+      "tag": "ui_006",
+      "name": "Total Acquisition Time",
+      "frame_bbox_px": [
+        799,
+        921,
+        1005,
+        946
+      ],
+      "frame_bbox_norm": [
+        0.416146,
+        0.7675,
+        0.523438,
+        0.788333
+      ],
+      "interaction_bbox_px": [
+        802,
+        924,
+        1002,
+        943
+      ],
+      "interaction_bbox_norm": [
+        0.417708,
+        0.77,
+        0.521875,
+        0.785833
+      ],
+      "center_px": [
+        902.0,
+        933.5
+      ],
+      "center_norm": [
+        0.469792,
+        0.777917
+      ],
+      "width_px": 200,
+      "height_px": 19,
+      "detection": {
+        "side_coverage": 1.0,
+        "border_area_ratio": 1.0,
+        "interior_ratio": 0.0,
+        "interior_span": 0.0,
+        "rectangularity": 0.947195,
+        "method": "enclosed_red_frame"
+      }
+    }
+  ],
+  "controls": {
+    "ui_001": [
+      0.003125,
+      0.036667,
+      0.159896,
+      0.053333
+    ],
+    "ui_002": [
+      0.011458,
+      0.098333,
+      0.399479,
+      0.51
+    ],
+    "ui_003": [
+      0.414583,
+      0.545833,
+      0.652604,
+      0.7475
+    ],
+    "ui_004": [
+      0.558854,
+      0.5625,
+      0.620833,
+      0.58
+    ],
+    "ui_005": [
+      0.451042,
+      0.668333,
+      0.543229,
+      0.690833
+    ],
+    "ui_006": [
+      0.417708,
+      0.77,
+      0.521875,
+      0.785833
+    ]
+  }
+}

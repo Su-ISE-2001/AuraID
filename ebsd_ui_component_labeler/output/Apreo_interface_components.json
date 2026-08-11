@@ -1,0 +1,957 @@
+{
+  "schema_version": "1.1",
+  "source_image": "C:\\Users\\Howmu\\code\\AuraID\\ebsd_ui_component_labeler\\input\\Apreo_interface.png",
+  "source_sha256": "993b2597e49cb2cf691c72a9b7211e572db4c1a38ea5249d4a04bc373619acfd",
+  "image_size": {
+    "width_px": 1920,
+    "height_px": 1200
+  },
+  "coordinate_convention": {
+    "origin": "top_left",
+    "pixel_bbox": "[left, top, right, bottom], right/bottom exclusive",
+    "normalized_bbox": "pixel coordinates divided by image width/height",
+    "tag_order": "top-to-bottom rows, then left-to-right"
+  },
+  "line_thickness_px": 3,
+  "component_count": 18,
+  "components": [
+    {
+      "tag": "ui_001",
+      "name": "菜单栏",
+      "frame_bbox_px": [
+        130,
+        0,
+        770,
+        23
+      ],
+      "frame_bbox_norm": [
+        0.067708,
+        0.0,
+        0.401042,
+        0.019167
+      ],
+      "interaction_bbox_px": [
+        133,
+        2,
+        767,
+        20
+      ],
+      "interaction_bbox_norm": [
+        0.069271,
+        0.001667,
+        0.399479,
+        0.016667
+      ],
+      "center_px": [
+        450.0,
+        11.0
+      ],
+      "center_norm": [
+        0.234375,
+        0.009167
+      ],
+      "width_px": 634,
+      "height_px": 18,
+      "detection": {
+        "side_coverage": 1.0,
+        "border_area_ratio": 1.0,
+        "interior_ratio": 0.0,
+        "interior_span": 0.0,
+        "rectangularity": 0.948349,
+        "method": "enclosed_red_frame"
+      }
+    },
+    {
+      "tag": "ui_002",
+      "name": "探测器参数栏",
+      "frame_bbox_px": [
+        163,
+        30,
+        487,
+        66
+      ],
+      "frame_bbox_norm": [
+        0.084896,
+        0.025,
+        0.253646,
+        0.055
+      ],
+      "interaction_bbox_px": [
+        166,
+        33,
+        484,
+        63
+      ],
+      "interaction_bbox_norm": [
+        0.086458,
+        0.0275,
+        0.252083,
+        0.0525
+      ],
+      "center_px": [
+        325.0,
+        48.0
+      ],
+      "center_norm": [
+        0.169271,
+        0.04
+      ],
+      "width_px": 318,
+      "height_px": 30,
+      "detection": {
+        "side_coverage": 1.0,
+        "border_area_ratio": 1.0,
+        "interior_ratio": 0.0,
+        "interior_span": 0.0,
+        "rectangularity": 0.965527,
+        "method": "enclosed_red_frame"
+      }
+    },
+    {
+      "tag": "ui_003",
+      "name": "Lens Alignment (Shift+F4)",
+      "frame_bbox_px": [
+        489,
+        32,
+        522,
+        64
+      ],
+      "frame_bbox_norm": [
+        0.254688,
+        0.026667,
+        0.271875,
+        0.053333
+      ],
+      "interaction_bbox_px": [
+        492,
+        35,
+        519,
+        61
+      ],
+      "interaction_bbox_norm": [
+        0.25625,
+        0.029167,
+        0.270313,
+        0.050833
+      ],
+      "center_px": [
+        505.5,
+        48.0
+      ],
+      "center_norm": [
+        0.263281,
+        0.04
+      ],
+      "width_px": 27,
+      "height_px": 26,
+      "detection": {
+        "side_coverage": 1.0,
+        "border_area_ratio": 1.0,
+        "interior_ratio": 0.0,
+        "interior_span": 0.0,
+        "rectangularity": 0.928571,
+        "method": "enclosed_red_frame"
+      }
+    },
+    {
+      "tag": "ui_004",
+      "name": null,
+      "frame_bbox_px": [
+        524,
+        32,
+        557,
+        64
+      ],
+      "frame_bbox_norm": [
+        0.272917,
+        0.026667,
+        0.290104,
+        0.053333
+      ],
+      "interaction_bbox_px": [
+        527,
+        35,
+        554,
+        61
+      ],
+      "interaction_bbox_norm": [
+        0.274479,
+        0.029167,
+        0.288542,
+        0.050833
+      ],
+      "center_px": [
+        540.5,
+        48.0
+      ],
+      "center_norm": [
+        0.28151,
+        0.04
+      ],
+      "width_px": 27,
+      "height_px": 26,
+      "detection": {
+        "side_coverage": 1.0,
+        "border_area_ratio": 1.0,
+        "interior_ratio": 0.0,
+        "interior_span": 0.0,
+        "rectangularity": 0.928571,
+        "method": "enclosed_red_frame"
+      }
+    },
+    {
+      "tag": "ui_005",
+      "name": "Link Z to FWD",
+      "frame_bbox_px": [
+        570,
+        32,
+        606,
+        65
+      ],
+      "frame_bbox_norm": [
+        0.296875,
+        0.026667,
+        0.315625,
+        0.054167
+      ],
+      "interaction_bbox_px": [
+        573,
+        35,
+        603,
+        62
+      ],
+      "interaction_bbox_norm": [
+        0.298438,
+        0.029167,
+        0.314063,
+        0.051667
+      ],
+      "center_px": [
+        588.0,
+        48.5
+      ],
+      "center_norm": [
+        0.30625,
+        0.040417
+      ],
+      "width_px": 30,
+      "height_px": 27,
+      "detection": {
+        "side_coverage": 1.0,
+        "border_area_ratio": 1.0,
+        "interior_ratio": 0.0,
+        "interior_span": 0.0,
+        "rectangularity": 0.93319,
+        "method": "enclosed_red_frame"
+      }
+    },
+    {
+      "tag": "ui_006",
+      "name": null,
+      "frame_bbox_px": [
+        607,
+        32,
+        642,
+        65
+      ],
+      "frame_bbox_norm": [
+        0.316146,
+        0.026667,
+        0.334375,
+        0.054167
+      ],
+      "interaction_bbox_px": [
+        610,
+        35,
+        639,
+        62
+      ],
+      "interaction_bbox_norm": [
+        0.317708,
+        0.029167,
+        0.332813,
+        0.051667
+      ],
+      "center_px": [
+        624.5,
+        48.5
+      ],
+      "center_norm": [
+        0.32526,
+        0.040417
+      ],
+      "width_px": 29,
+      "height_px": 27,
+      "detection": {
+        "side_coverage": 1.0,
+        "border_area_ratio": 1.0,
+        "interior_ratio": 0.0,
+        "interior_span": 0.0,
+        "rectangularity": 0.932147,
+        "method": "enclosed_red_frame"
+      }
+    },
+    {
+      "tag": "ui_007",
+      "name": null,
+      "frame_bbox_px": [
+        643,
+        32,
+        676,
+        65
+      ],
+      "frame_bbox_norm": [
+        0.334896,
+        0.026667,
+        0.352083,
+        0.054167
+      ],
+      "interaction_bbox_px": [
+        646,
+        35,
+        673,
+        62
+      ],
+      "interaction_bbox_norm": [
+        0.336458,
+        0.029167,
+        0.350521,
+        0.051667
+      ],
+      "center_px": [
+        659.5,
+        48.5
+      ],
+      "center_norm": [
+        0.34349,
+        0.040417
+      ],
+      "width_px": 27,
+      "height_px": 27,
+      "detection": {
+        "side_coverage": 1.0,
+        "border_area_ratio": 1.0,
+        "interior_ratio": 0.0,
+        "interior_span": 0.0,
+        "rectangularity": 0.929845,
+        "method": "enclosed_red_frame"
+      }
+    },
+    {
+      "tag": "ui_008",
+      "name": null,
+      "frame_bbox_px": [
+        688,
+        32,
+        721,
+        65
+      ],
+      "frame_bbox_norm": [
+        0.358333,
+        0.026667,
+        0.375521,
+        0.054167
+      ],
+      "interaction_bbox_px": [
+        691,
+        35,
+        718,
+        62
+      ],
+      "interaction_bbox_norm": [
+        0.359896,
+        0.029167,
+        0.373958,
+        0.051667
+      ],
+      "center_px": [
+        704.5,
+        48.5
+      ],
+      "center_norm": [
+        0.366927,
+        0.040417
+      ],
+      "width_px": 27,
+      "height_px": 27,
+      "detection": {
+        "side_coverage": 1.0,
+        "border_area_ratio": 1.0,
+        "interior_ratio": 0.0,
+        "interior_span": 0.0,
+        "rectangularity": 0.929845,
+        "method": "enclosed_red_frame"
+      }
+    },
+    {
+      "tag": "ui_009",
+      "name": null,
+      "frame_bbox_px": [
+        723,
+        32,
+        756,
+        65
+      ],
+      "frame_bbox_norm": [
+        0.376563,
+        0.026667,
+        0.39375,
+        0.054167
+      ],
+      "interaction_bbox_px": [
+        726,
+        35,
+        753,
+        62
+      ],
+      "interaction_bbox_norm": [
+        0.378125,
+        0.029167,
+        0.392188,
+        0.051667
+      ],
+      "center_px": [
+        739.5,
+        48.5
+      ],
+      "center_norm": [
+        0.385156,
+        0.040417
+      ],
+      "width_px": 27,
+      "height_px": 27,
+      "detection": {
+        "side_coverage": 1.0,
+        "border_area_ratio": 1.0,
+        "interior_ratio": 0.0,
+        "interior_span": 0.0,
+        "rectangularity": 0.929845,
+        "method": "enclosed_red_frame"
+      }
+    },
+    {
+      "tag": "ui_010",
+      "name": null,
+      "frame_bbox_px": [
+        759,
+        32,
+        793,
+        65
+      ],
+      "frame_bbox_norm": [
+        0.395313,
+        0.026667,
+        0.413021,
+        0.054167
+      ],
+      "interaction_bbox_px": [
+        762,
+        35,
+        790,
+        62
+      ],
+      "interaction_bbox_norm": [
+        0.396875,
+        0.029167,
+        0.411458,
+        0.051667
+      ],
+      "center_px": [
+        776.0,
+        48.5
+      ],
+      "center_norm": [
+        0.404167,
+        0.040417
+      ],
+      "width_px": 28,
+      "height_px": 27,
+      "detection": {
+        "side_coverage": 1.0,
+        "border_area_ratio": 1.0,
+        "interior_ratio": 0.0,
+        "interior_span": 0.0,
+        "rectangularity": 0.931034,
+        "method": "enclosed_red_frame"
+      }
+    },
+    {
+      "tag": "ui_011",
+      "name": "曝光时间",
+      "frame_bbox_px": [
+        829,
+        32,
+        940,
+        64
+      ],
+      "frame_bbox_norm": [
+        0.431771,
+        0.026667,
+        0.489583,
+        0.053333
+      ],
+      "interaction_bbox_px": [
+        832,
+        35,
+        937,
+        61
+      ],
+      "interaction_bbox_norm": [
+        0.433333,
+        0.029167,
+        0.488021,
+        0.050833
+      ],
+      "center_px": [
+        884.5,
+        48.0
+      ],
+      "center_norm": [
+        0.460677,
+        0.04
+      ],
+      "width_px": 105,
+      "height_px": 26,
+      "detection": {
+        "side_coverage": 1.0,
+        "border_area_ratio": 1.0,
+        "interior_ratio": 0.0,
+        "interior_span": 0.0,
+        "rectangularity": 0.954606,
+        "method": "enclosed_red_frame"
+      }
+    },
+    {
+      "tag": "ui_012",
+      "name": "Turns on/off EBSD mode",
+      "frame_bbox_px": [
+        1573,
+        24,
+        1606,
+        72
+      ],
+      "frame_bbox_norm": [
+        0.819271,
+        0.02,
+        0.836458,
+        0.06
+      ],
+      "interaction_bbox_px": [
+        1576,
+        27,
+        1603,
+        69
+      ],
+      "interaction_bbox_norm": [
+        0.820833,
+        0.0225,
+        0.834896,
+        0.0575
+      ],
+      "center_px": [
+        1589.5,
+        48.0
+      ],
+      "center_norm": [
+        0.827865,
+        0.04
+      ],
+      "width_px": 27,
+      "height_px": 42,
+      "detection": {
+        "side_coverage": 1.0,
+        "border_area_ratio": 1.0,
+        "interior_ratio": 0.0,
+        "interior_span": 0.0,
+        "rectangularity": 0.942006,
+        "method": "enclosed_red_frame"
+      }
+    },
+    {
+      "tag": "ui_013",
+      "name": "探测器视图1",
+      "frame_bbox_px": [
+        0,
+        75,
+        769,
+        625
+      ],
+      "frame_bbox_norm": [
+        0.0,
+        0.0625,
+        0.400521,
+        0.520833
+      ],
+      "interaction_bbox_px": [
+        2,
+        78,
+        766,
+        622
+      ],
+      "interaction_bbox_norm": [
+        0.001042,
+        0.065,
+        0.398958,
+        0.518333
+      ],
+      "center_px": [
+        384.0,
+        350.0
+      ],
+      "center_norm": [
+        0.2,
+        0.291667
+      ],
+      "width_px": 764,
+      "height_px": 544,
+      "detection": {
+        "side_coverage": 1.0,
+        "border_area_ratio": 1.0,
+        "interior_ratio": 0.0,
+        "interior_span": 0.0,
+        "rectangularity": 0.996861,
+        "method": "enclosed_red_frame"
+      }
+    },
+    {
+      "tag": "ui_014",
+      "name": "探测器视图2",
+      "frame_bbox_px": [
+        770,
+        75,
+        1540,
+        625
+      ],
+      "frame_bbox_norm": [
+        0.401042,
+        0.0625,
+        0.802083,
+        0.520833
+      ],
+      "interaction_bbox_px": [
+        773,
+        78,
+        1537,
+        622
+      ],
+      "interaction_bbox_norm": [
+        0.402604,
+        0.065,
+        0.800521,
+        0.518333
+      ],
+      "center_px": [
+        1155.0,
+        350.0
+      ],
+      "center_norm": [
+        0.601562,
+        0.291667
+      ],
+      "width_px": 764,
+      "height_px": 544,
+      "detection": {
+        "side_coverage": 1.0,
+        "border_area_ratio": 1.0,
+        "interior_ratio": 0.0,
+        "interior_span": 0.0,
+        "rectangularity": 0.996861,
+        "method": "enclosed_red_frame"
+      }
+    },
+    {
+      "tag": "ui_015",
+      "name": "EBSD mode 可调节详细参数",
+      "frame_bbox_px": [
+        1543,
+        79,
+        1886,
+        1171
+      ],
+      "frame_bbox_norm": [
+        0.803646,
+        0.065833,
+        0.982292,
+        0.975833
+      ],
+      "interaction_bbox_px": [
+        1546,
+        82,
+        1883,
+        1168
+      ],
+      "interaction_bbox_norm": [
+        0.805208,
+        0.068333,
+        0.980729,
+        0.973333
+      ],
+      "center_px": [
+        1714.5,
+        625.0
+      ],
+      "center_norm": [
+        0.892969,
+        0.520833
+      ],
+      "width_px": 337,
+      "height_px": 1086,
+      "detection": {
+        "side_coverage": 1.0,
+        "border_area_ratio": 1.015862,
+        "interior_ratio": 0.000372,
+        "interior_span": 0.089021,
+        "rectangularity": 0.996128,
+        "method": "enclosed_red_frame"
+      }
+    },
+    {
+      "tag": "ui_016",
+      "name": "Turns on/off EBSD mode",
+      "frame_bbox_px": [
+        1892,
+        468,
+        1920,
+        507
+      ],
+      "frame_bbox_norm": [
+        0.985417,
+        0.39,
+        1.0,
+        0.4225
+      ],
+      "interaction_bbox_px": [
+        1895,
+        471,
+        1917,
+        504
+      ],
+      "interaction_bbox_norm": [
+        0.986979,
+        0.3925,
+        0.998437,
+        0.42
+      ],
+      "center_px": [
+        1906.0,
+        487.5
+      ],
+      "center_norm": [
+        0.992708,
+        0.40625
+      ],
+      "width_px": 22,
+      "height_px": 33,
+      "detection": {
+        "side_coverage": 1.0,
+        "border_area_ratio": 1.0,
+        "interior_ratio": 0.0,
+        "interior_span": 0.0,
+        "rectangularity": 0.928571,
+        "method": "enclosed_red_frame"
+      }
+    },
+    {
+      "tag": "ui_017",
+      "name": "装置内俯视图",
+      "frame_bbox_px": [
+        0,
+        626,
+        769,
+        1172
+      ],
+      "frame_bbox_norm": [
+        0.0,
+        0.521667,
+        0.400521,
+        0.976667
+      ],
+      "interaction_bbox_px": [
+        3,
+        629,
+        766,
+        1169
+      ],
+      "interaction_bbox_norm": [
+        0.001563,
+        0.524167,
+        0.398958,
+        0.974167
+      ],
+      "center_px": [
+        384.5,
+        899.0
+      ],
+      "center_norm": [
+        0.20026,
+        0.749167
+      ],
+      "width_px": 763,
+      "height_px": 540,
+      "detection": {
+        "side_coverage": 1.0,
+        "border_area_ratio": 1.004074,
+        "interior_ratio": 7.8e-05,
+        "interior_span": 0.014815,
+        "rectangularity": 0.996845,
+        "method": "enclosed_red_frame"
+      }
+    },
+    {
+      "tag": "ui_018",
+      "name": "装置内正视图",
+      "frame_bbox_px": [
+        770,
+        626,
+        1542,
+        1172
+      ],
+      "frame_bbox_norm": [
+        0.401042,
+        0.521667,
+        0.803125,
+        0.976667
+      ],
+      "interaction_bbox_px": [
+        773,
+        629,
+        1539,
+        1169
+      ],
+      "interaction_bbox_norm": [
+        0.402604,
+        0.524167,
+        0.801562,
+        0.974167
+      ],
+      "center_px": [
+        1156.0,
+        899.0
+      ],
+      "center_norm": [
+        0.602083,
+        0.749167
+      ],
+      "width_px": 766,
+      "height_px": 540,
+      "detection": {
+        "side_coverage": 1.0,
+        "border_area_ratio": 1.0,
+        "interior_ratio": 0.0,
+        "interior_span": 0.0,
+        "rectangularity": 0.99685,
+        "method": "enclosed_red_frame"
+      }
+    }
+  ],
+  "controls": {
+    "ui_001": [
+      0.069271,
+      0.001667,
+      0.399479,
+      0.016667
+    ],
+    "ui_002": [
+      0.086458,
+      0.0275,
+      0.252083,
+      0.0525
+    ],
+    "ui_003": [
+      0.25625,
+      0.029167,
+      0.270313,
+      0.050833
+    ],
+    "ui_004": [
+      0.274479,
+      0.029167,
+      0.288542,
+      0.050833
+    ],
+    "ui_005": [
+      0.298438,
+      0.029167,
+      0.314063,
+      0.051667
+    ],
+    "ui_006": [
+      0.317708,
+      0.029167,
+      0.332813,
+      0.051667
+    ],
+    "ui_007": [
+      0.336458,
+      0.029167,
+      0.350521,
+      0.051667
+    ],
+    "ui_008": [
+      0.359896,
+      0.029167,
+      0.373958,
+      0.051667
+    ],
+    "ui_009": [
+      0.378125,
+      0.029167,
+      0.392188,
+      0.051667
+    ],
+    "ui_010": [
+      0.396875,
+      0.029167,
+      0.411458,
+      0.051667
+    ],
+    "ui_011": [
+      0.433333,
+      0.029167,
+      0.488021,
+      0.050833
+    ],
+    "ui_012": [
+      0.820833,
+      0.0225,
+      0.834896,
+      0.0575
+    ],
+    "ui_013": [
+      0.001042,
+      0.065,
+      0.398958,
+      0.518333
+    ],
+    "ui_014": [
+      0.402604,
+      0.065,
+      0.800521,
+      0.518333
+    ],
+    "ui_015": [
+      0.805208,
+      0.068333,
+      0.980729,
+      0.973333
+    ],
+    "ui_016": [
+      0.986979,
+      0.3925,
+      0.998437,
+      0.42
+    ],
+    "ui_017": [
+      0.001563,
+      0.524167,
+      0.398958,
+      0.974167
+    ],
+    "ui_018": [
+      0.402604,
+      0.524167,
+      0.801562,
+      0.974167
+    ]
+  }
+}
