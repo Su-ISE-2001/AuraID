@@ -1,9 +1,13 @@
 # EBSD 采集 Workflow 设计与约束
 
-## 阶段与检查点
+_Apreo 与 xTALView 的操作顺序、安全门、质量门控和导出验收条件_
+
+---
+
+## 📋 阶段与检查点
 
 | 阶段 | 实现方法 | 成功检查点 |
-|---|---|---|
+| --- | --- | --- |
 | 前置校验 | `_preflight` | `00_preflight` |
 | EBSD mode 与 Region | `enter_ebsd_region` | `10_region_ready` |
 | 束流参数 | `configure_detector_parameters` | `20_beam_ready` |
@@ -19,7 +23,108 @@
 | ANG/HDF5 | `export_results` | `95_ang_exported`、`96_hdf5_exported` |
 | 完成 | `run` | `99_complete` |
 
-## 配置与动作边界
+## 🔄 采集主流程
+
+> ⚠️ **安全门：** 平台停止状态、Stage Z/FWD 数值、探头插入路径和 Map 完成状态必须由现场操作员确认。任一检查被否决时，流程在下一次硬件动作前终止；终止流程不会自动回撤已经插入的探头。
+
+> 📌 **当前状态：** 下述内容是已经编码的目标执行顺序，不代表当前配置已允许操作硬件。`workspace.yaml` 仍将 `hardware_actions_enabled`、`ui_calibration_confirmed` 和 `operator_input_enabled` 设为 `false`，且关键坐标与样品参数尚未补齐；`_preflight` 会在任何 GUI 动作之前终止，不能绕过该门控。
+
+### 流程总览
+
+```mermaid
+flowchart TB
+    accTitle: EBSD 采集主流程
+    accDescr: EBSD 采集从 Apreo 定位与对焦开始，经过 xTALView 探头两级安全插入和五点质量门控，最后完成 Map 采集及 ANG、HDF5 导出；碰撞风险或质量不达标会终止流程
+
+    start([🏁 开始完整采集])
+
+    subgraph apreo ["⚙️ Apreo 准备与定位"]
+        select_region[⚙️ 开启 mode 并选 Region] --> set_beam[⚙️ 设置探测器参数]
+        set_beam --> locate_sample[🔍 对齐视图并定位样品]
+        locate_sample --> verify_z[🔍 Link Z 并验证范围]
+        verify_z --> move_ebsd[⚙️ 移至 EBSD position]
+        move_ebsd --> focus_tilt[🔍 F9 对焦并启用 Tilt]
+    end
+
+    subgraph detector ["🔍 xTALView 探头插入"]
+        open_setup[⚙️ 打开 Detector Setup] --> preview_safe[🔍 悬停 Safe 并预检]
+        preview_safe --> safe_gate{Safe 路径无接触风险？}
+        safe_gate -->|无风险| move_safe[⚙️ 插入至 Safe 位置]
+        move_safe --> preview_full[🔍 悬停 Full 并预检]
+        preview_full --> full_gate{Full 路径无接触风险？}
+        full_gate -->|无风险| move_full[⚙️ 插入至 Full 位置]
+        move_full --> acquire_image[📥 获取新探测器图像]
+    end
+
+    subgraph quality_map ["📊 质量门控与采集"]
+        add_phases[⚙️ 添加全部材质物相] --> sample_points[📊 均匀采集五点]
+        sample_points --> iq_gate{平均 IQ 大于 28？}
+        iq_gate -->|通过| configure_map[⚙️ 配置 Full-screen map]
+        configure_map --> acquire_map[📊 等待 Map 采集完成]
+        acquire_map --> export_results[📤 导出 ANG 与 HDF5]
+    end
+
+    abort([❌ 终止采集并人工恢复])
+    done([✅ 采集与导出完成])
+
+    start --> select_region
+    focus_tilt --> open_setup
+    safe_gate -->|有风险| abort
+    full_gate -->|有风险| abort
+    acquire_image --> add_phases
+    iq_gate -->|未通过| abort
+    export_results --> done
+
+    classDef process fill:#dbeafe,stroke:#2563eb,stroke-width:2px,color:#1e3a5f
+    classDef decision fill:#fef9c3,stroke:#ca8a04,stroke-width:2px,color:#713f12
+    classDef success fill:#dcfce7,stroke:#16a34a,stroke-width:2px,color:#14532d
+    classDef danger fill:#fee2e2,stroke:#dc2626,stroke-width:2px,color:#7f1d1d
+
+    class start,select_region,set_beam,locate_sample,verify_z,move_ebsd,focus_tilt,open_setup,preview_safe,move_safe,preview_full,move_full,acquire_image,add_phases,sample_points,configure_map,acquire_map,export_results process
+    class safe_gate,full_gate,iq_gate decision
+    class done success
+    class abort danger
+```
+
+### 默认参数与硬门
+
+| 配置项 | 默认值 | 执行规则 |
+| --- | ---: | --- |
+| `region` | `Flat Region` | 可选 `Flat Region`、`Edge1`、`Edge2`、`Pre-tilted Region` |
+| `setup_magnification_x` | `300×` | 样品定位阶段的导航倍率 |
+| `sample_magnification_x` | `600×` | 样品要求的最终倍率，可按样品调整 |
+| `focus_magnification_factor` | `2.0` | 对焦倍率为最终倍率的两倍，默认 `1200×` |
+| `accelerating_voltage_kv` | `10.00 kV` | 可按样品类型调整 |
+| `beam_current_na` | `3.2 nA` | 可按样品类型调整 |
+| Stage Z/FWD | `13–15 mm` | 含边界；超出范围立即终止 |
+| Live Points | `5` 点 | 中心和四个象限各一点 |
+| `index_quality_min_exclusive` | `28` | 五点原始 IQ 算术平均值必须严格大于该值 |
+| `map_step_size_nm` | `500 nm` | 可按采集要求调整，但必须为正数 |
+
+### Apreo 定位与成像准备
+
+1. **进入 EBSD mode 并选择 Region。** 检查 `Turn on/off EBSD mode` 当前状态；仅在尚未开启时点击，避免把已经开启的模式关闭。在弹出的区域选择界面中选择 `Flat Region`、`Edge1`、`Edge2` 或 `Pre-tilted Region`，再点击 `Go To`。等待后必须确认 Region 正确且平台已经停止移动。
+2. **设置探测器参数。** 根据样品类型修改“探测器参数栏”的导航倍率、加速电压和束流电流；默认依次为 `300×`、`10.00 kV` 和 `3.2 nA`。截图留证并确认界面显示值与配置一致。
+3. **对齐视图并定位样品。** 同时观察装置正视图、装置俯视图、探测器视图1和探测器视图2。正视图与俯视图方向不一致时，可将俯视图旋转 `0°`、`90°`、`180°` 或 `270°` 作为对齐证据；俯视图只用于观察，不作为移动点击目标。确认相关视图左上角均为播放状态后，只能在装置正视图、探测器视图1或探测器视图2中双击目标位置；移动完成后确认平台已经停止且样品位于目标区域。
+4. **关联并校验 Stage Z/FWD。** 点击 `Link Z to FWD`，将当前 Z 轴值转换为探测器至样品台距离，再读取“EBSD mode 可调节详细参数”中 Stage 的 Z/FWD 数值。只有数值处于 `13–15 mm`（含边界）时才能继续，超界立即终止。
+5. **移动至 EBSD position。** 在“EBSD mode 可调节详细参数”的 `Position` 下点击 `EBSD`。确认 `Move to EBSD position` 对话框已经出现且本次移动安全后，点击 `OK`；等待并确认平台停止、对话框关闭。
+6. **自动曝光。** 在探测器视图1下方将倍率设置为样品最终倍率的两倍，默认由 `600×` 得到 `1200×`，然后按 `F9` 执行自动曝光并等待曝光完成。
+7. **调节 WD 对焦。** 逐步保存探测器视图1的截图并记录清晰度历史，不录制视频；以有限步长调节 `WD`，直到找到已观测位置中的最佳焦点。返回最佳位置后重新计算最终清晰度；未达到标定阈值时终止，不进入后续阶段。
+8. **恢复最终倍率并启用倾斜校正。** 将倍率恢复为样品要求值，默认 `600×`。检查 `Tilt Correction` 当前状态，仅在未勾选时点击，并确认最终倍率与勾选状态正确。
+
+### xTALView 探头插入与质量门控
+
+9. **分两级安全插入探头。** 将窗口2的 xTALView 置于前台并进入 `Detector Setup`，先确认 `State: Ready`、探头停止且 CCD Camera 正视图可用。将鼠标移动到 `Move to Safe Inserted Position` 上但不点击，保存并分析装置正视图；只有操作员确认整个路径无接触风险后才点击。确认 Safe 移动完成、状态恢复为 `Ready`、实际位置正确且仍无接触后，再用完全相同的“悬停预览—正视图检查—人工确认”流程执行 `Move to Full Inserted Position`。当前实现不使用模型自动判断碰撞；任一级存在风险都必须在点击前终止。
+10. **获取插入后的新图像。** 点击 `acquire new image`，等待新图像生成，并确认探测器视图已经更新且探头仍未接触样品。
+11. **配置材质物相。** 进入 `Live Points Inspection`，点击 `Add Phases`。在弹窗中逐个搜索并选择要求的材质，再点击 `Add to Active Phases`；全部添加后点击 `Close`，并确认所有要求材质均出现在 `Active Phases` 中。已有材质不重复添加。
+12. **执行五点 Index Quality 门控。** 选择 `Single Pattern Acquisition`，在探测器视图的中心、左上、右上、左下和右下均匀采集五点。逐点保存 Pattern 与 `Phases analysis results`，并记录未舍入的原始 `Index Quality`。使用五点算术平均值判断：仅当平均值严格大于 `28` 时进入 Map；平均值小于或等于 `28`、数值缺失或非有限时立即终止 Map 与导出。此时探头可能仍在 Full 位置，必须由操作员按设备规程恢复安全状态。
+
+### Map 采集与结果导出
+
+13. **配置并完成 Map Acquisition。** 进入 `Map Acquisition`，在探测器视图窗口中右键打开菜单并选择 `Full-screen map`。在 `Resolution & Size` 中选择 `Fixed Map Size`，按要求设置 `Step Size`，默认 `500 nm`。记录 `Total Acquisition Time`，点击 `Map Start` 启动采集，按该时长加安全缓冲分段等待，最后由操作员确认处理已经完成。
+14. **导出两种结果。** Map 完成后打开菜单栏 `File`，先选择 `Export as ANG`，再选择 `Export as HDF5`。两个文件使用硬件动作前预留的同一个 run 时间戳，并按“样品名称 + 时间”命名；HDF5 默认使用 `.h5` 扩展名。保存前拒绝覆盖已有文件，保存后分别确认新文件存在且非空。只有 ANG 和 HDF5 都通过验证后才写入 `99_complete`。
+
+## ⚙️ 配置与动作边界
 
 - 所有点击目标使用归一化屏幕坐标；小控件使用中心点，不使用随机采样。
 - 俯视图只用于观察/旋转对齐，不允许作为移动点击目标。
@@ -51,7 +156,7 @@
   两种格式使用同一个时间戳，清理 Windows 非法字符，拒绝覆盖、旧文件假成功和空文件。
 - 当前没有跨进程 resume；每次运行需要操作员确认是新的完整采集，失败后必须先恢复安全状态。
 
-## 当前无法自动验证的状态
+## 🔍 当前无法自动验证的状态
 
 现有 Runtime 只能执行底层动作和截图，Agent 后端处于禁用状态，也没有 OCR。因此下列状态必须
 由操作员在运行现场确认：
@@ -74,7 +179,7 @@
 随后执行一次 `Alt+Tab` 返回目标应用。因为 Runtime 没有按窗口标题聚焦的能力，如果两次切换之间
 经过其他窗口，工作流必须停止，不能继续使用绝对坐标。
 
-## 后续标注
+## ✍️ 后续标注
 
 完整执行还依赖 EBSD mode 真实开关、Move to EBSD 确认框、Add Phases 对话框、导出/保存
 对话框的子控件坐标，以及覆盖 Detector Setup 中 `State`、`Actual position (mm)` 与
