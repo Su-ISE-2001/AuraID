@@ -1,13 +1,13 @@
 # AuraID2 EBSD 采集 Workflow
 
 本项目将 Apreo 与 xTALView 上的 EBSD 采集规程实现为 AuraID2 v3 Python workflow。
-流程已经编码，但默认保持硬件动作关闭；样品参数、UI 坐标实机校准和探头插入状态区域
+流程已经编码，但默认保持硬件动作关闭；样品参数、UI 坐标校准和少量尚未标注的弹窗坐标
 补齐前，预检会在任何 GUI 动作之前安全终止。当前版本是操作员辅助流程，不是无人值守硬件控制。
 
 ## 已实现流程
 
-1. 打开 EBSD mode 后，在弹窗中点击 `select_region下拉菜单`，选择 `Flat Region`、`Edge1`、
-   `Edge2` 或 `Pre-tilted Region`，然后点击 `Go To`。
+1. 打开 EBSD mode，选择 `Flat Region`、`Edge1`、`Edge2` 或
+   `Pre-tilted Region`，然后执行 `Go To`。
 2. 设置导航倍率、电压和电流，默认分别为 `300×`、`10.00 kV`、`3.2 nA`。
 3. 保存正视图、俯视图和两个探测器视图；可按 0/90/180/270 度旋转俯视图作为对齐证据，
    并在已确认播放状态后双击指定视图坐标移动样品台。
@@ -21,20 +21,15 @@
    经操作员确认无接触风险后才点击。Safe 安全到位后，以相同方式检查并执行
    `Move to Full Inserted Position`。最后点击 `acquire new image`，确认探测器图像已经更新且探头
    仍无接触。
-8. 进入 Live Points Inspection 并打开 `Add Phases`。操作员按 `material_phases` 在
-   `main_frame` 动态候选列表中选择一个或多个材质；需要的材质不可见时，将鼠标置于
-   该区域并向下滚动。操作员确认选择完成后，workflow 点击 `Add to Active Phases`、
-   `Close`，再由操作员确认 `Active Phases`。
+8. 进入 Live Points Inspection，添加配置的全部材质。
 9. 选择 Single Pattern Acquisition，在探测器视图的中心和四个象限各采集一个点，共五点；逐点
    保存 Pattern 和 Phases analysis results 证据，并由操作员录入原始 Index Quality。只有五点
    平均值严格大于 `28` 才能继续；平均值等于或小于 `28`、缺失或非有限值都会在进入 Map 前终止。
 10. 进入 Map Acquisition，右键地图选择 Full-screen map，选择 Fixed Map Size，设置 Step
    Size（默认 `500 nm`），保存 Total Acquisition Time 截图并启动采集。
 11. 按现场录入的采集时长加安全缓冲等待，并要求操作员确认处理完成。
-12. 使用采集开始前预留的同一个时间戳和样品名称分别导出 ANG 与 HDF5。
-    ANG 导出依次执行 `File > Export as ANG`、输入绝对文件名、`Save` 和最终通用 `OK`；
-    HDF5 导出依次执行 `File > Export as HDF5`、直接确认预填的 `Save location`、
-    `Confirm` 和最终通用 `OK`。导出拒绝覆盖并验证结果文件非空。
+12. 使用采集开始前预留的同一个时间戳和样品名称分别导出 ANG 与 HDF5，拒绝覆盖并验证
+    新文件存在且非空。
 
 每个阶段都有 trace span、状态记录和 checkpoint；运行产物写入 `runs/<run_id>/`。
 
@@ -61,12 +56,9 @@ cd C:\Users\Howmu\code\AuraID\auraid2_ebsd_workflow-main
 
 - `sample_name`：样品名；
 - `region`：四个允许 Region 之一；
-- `material_phases`：需要加入的材质名称；当前 Runtime 不能按文本自动定位候选行，运行时
-  须由操作员在 `main_frame` 中选择对应材质；
+- `material_phases`：需要加入的材质名称；
 - `navigation.x/y`：目标在所选移动视图内的归一化坐标；
 - `export.directory`：预先创建的可写导出目录；工作流不会在采集结束后才临时创建目录；
-  xTALView HDF5 弹窗的预填 `Save location` 也必须指向该目录；
-- `export.hdf5_extension`：计划结果名默认使用 `.hdf5`，也兼容 `.h5`；
 - `operator_input_enabled: true`；
 - `operator_refocus_mode: target_then_terminal_alt_tab`；
 - `xtalview_foreground_mode: operator_assisted`；
@@ -80,9 +72,8 @@ cd C:\Users\Howmu\code\AuraID\auraid2_ebsd_workflow-main
 - 最后才将 `hardware_actions_enabled` 设为 `true`。
 
 当前 SDK 没有 OCR、窗口控件树或真实视觉 Agent 后端，因此运行时会要求操作员现场确认 Apreo/
-xTALView 前台状态、播放状态、Stage Z、探头插入路径、`State: Ready`、实际插入位置，
-并在 Add Phases 的 `main_frame` 中选择候选材质，再确认 Active Phases、五个 Index Quality、
-Total Acquisition Time 和采集完成状态。
+xTALView 前台状态、播放状态、Stage Z、探头插入路径、`State: Ready`、实际插入位置、Active
+Phases、五个 Index Quality、Total Acquisition Time 和采集完成状态。
 每次提示都必须先将提示所指的软件置于前台，再**直接**切回启动 workflow 的终端输入；提交后代码
 使用一次 `Alt+Tab` 返回该软件。中间不要切换到其他窗口，否则绝对坐标可能落到错误应用上。
 `confirmed_stage_z_mm` 和 `total_acquisition_time_s` 可保留为审计配置，但当前安全运行仍使用现场输入。
@@ -111,33 +102,28 @@ cd C:\Users\Howmu\code\AuraID\auraid2_ebsd_workflow-main
 
 当前仓库默认配置不会通过该入口；不要为了消除报错而在未校准时打开两个安全布尔闸门。
 
-## 坐标标定状态与仍需补标区域
+## 仍需补标的控件和区域
 
-现有标注截图已经覆盖 Apreo 主界面、Select region 弹窗、Detector Setup、Live Points
-Inspection 和 Map Acquisition 主界面。EBSD mode 开关明确采用 Apreo 主界面的 `ui_012`，
-Select region 弹窗中的下拉菜单和 `Go To` 也已完成标注。
+已有四张标注截图已经覆盖 Apreo 主界面、Detector Setup、Live Points Inspection 和 Map
+Acquisition 主界面。以下控件仍为 `null`，完整 `run` 会在预检时列出并阻断：
 
-`workspace.yaml` 的 `coordinate_sources` 新增以下 6 组组件标注：
+- `apreo_ebsd_mode_toggle`（`ui_012` 与 `ui_016` 名称重复，尚不能判定真实开关）；
+- `apreo_move_to_ebsd_ok`；
+- `phase_dialog_search_input`；
+- `phase_dialog_first_result`；
+- `phase_dialog_add_to_active`；
+- `phase_dialog_close`；
+- `xtal_export_ang_menu_item`；
+- `xtal_export_hdf5_menu_item`；
+- `save_dialog_filename_input`。
+- `xtal_detector_insertion_status` 区域：应完整覆盖 Detector Setup 的 `State`、
+  `Actual position (mm)` 和 `Actual position name`，用于每次移动前后的审计截图。
 
-- `Apreo_move_to_ebsd_position_components.json`；
-- `EBSD_interface_LivePointsInspection_Add_Phases_components.json`；
-- `EBSD_interface_MapAcquisition_File_components.json`；
-- `EBSD_interface_MapAcquisition_File_ANG_components.json`；
-- `EBSD_interface_MapAcquisition_File_HDF5_components.json`；
-- `EBSD_interface_MapAcquisition_File_Save_OK_components.json`。
+需要分别截取 `Move to EBSD position`、Add Phases、File 导出菜单、Windows 保存对话框和上述
+插入状态区域，
+用 `ebsd_ui_component_labeler` 标注这些子控件后，将坐标写入 `workspace.yaml`。
 
-它们提供了本轮 10 个已命名控件：`apreo_move_to_ebsd_ok`、`phase_dialog_main_frame`、
-`phase_dialog_add_phase_button`、`phase_dialog_close_button`、`xtal_export_ang_menu_item`、
-`xtal_export_hdf5_menu_item`、`xtal_export_ang_filename_input`、`xtal_export_ang_save_button`、
-`xtal_export_hdf5_confirm_button` 和 `xtal_export_result_ok_button`。当前 `controls` 中已不再有
-`null`，旧的 `phase_dialog_search_input`、`phase_dialog_first_result` 和通用
-`save_dialog_filename_input` 不再使用。
-
-`regions.xtal_detector_insertion_status` 仍为 `null`；该区域应完整覆盖 Detector Setup 的
-`State`、`Actual position (mm)` 和 `Actual position name`，用于每次移动前后的审计截图。
-生产 `run` 仍会在 preflight 列出该缺项并阻断，不会因为所有 `controls` 已有坐标而绕过安全门。
-
-此外，倍率/电压/电流子输入框、Position/WD/Tilt、Map Start/File 等坐标是从
+此外，倍率/电压/电流子输入框、Region/Go To、Position/WD/Tilt、Map Start/File 等坐标是从
 大区域截图中细分得到的候选值，不等同于已完成语义标定。`workspace.yaml` 的
 `metadata.ui_calibration` 列出了这些控件；必须在 Runtime `--dry-run` 下逐项核验后，才能打开
 `ui_calibration_confirmed` 总闸门。

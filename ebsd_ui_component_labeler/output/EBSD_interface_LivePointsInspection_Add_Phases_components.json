@@ -17,7 +17,7 @@
   "components": [
     {
       "tag": "ui_001",
-      "name": "main_frame",
+      "name": "ebsd_live_points_inspection_add_phases_main_frame",
       "frame_bbox_px": [
         304,
         380,
@@ -63,7 +63,7 @@
     },
     {
       "tag": "ui_002",
-      "name": "add_phase_button",
+      "name": "ebsd_live_points_inspection_add_phases_add_phase_button",
       "frame_bbox_px": [
         316,
         914,
@@ -109,7 +109,7 @@
     },
     {
       "tag": "ui_003",
-      "name": "close_button",
+      "name": "ebsd_live_points_inspection_add_phases_close_button",
       "frame_bbox_px": [
         1529,
         933,
