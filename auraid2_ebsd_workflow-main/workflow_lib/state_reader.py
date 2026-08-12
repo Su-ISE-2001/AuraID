@@ -69,7 +69,14 @@ class EbsdStateReader(Protocol):
 
     def confirm_inserted_pattern_acquired(self) -> ObservationResult[bool]: ...
 
+    def confirm_phase_candidates_selected(
+        self,
+        required: tuple[str, ...],
+    ) -> ObservationResult[bool]: ...
+
     def confirm_active_phases(self, required: tuple[str, ...]) -> ObservationResult[bool]: ...
+
+    def confirm_hdf5_export_location(self, directory: str) -> ObservationResult[bool]: ...
 
     def read_index_quality(self, point_name: str) -> ObservationResult[float]: ...
 
@@ -333,6 +340,26 @@ class OperatorStateReader:
             ),
         )
 
+    def confirm_phase_candidates_selected(
+        self,
+        required: tuple[str, ...],
+    ) -> ObservationResult[bool]:
+        if not self.settings.operator_input_enabled:
+            return self._workspace(True)
+        phase_names = "、".join(required)
+        return self._operator(
+            name="operator_confirm_phase_candidates_selected",
+            fn=prompt_yes_no,
+            target_app="xTALView",
+            prompt=(
+                "请在 Add Phases 对话框的 main_frame 中精确选择以下材质："
+                f"{phase_names}。可选择一个或多个；若目标不在当前可见范围，"
+                "请将鼠标置于 main_frame 内向下滚动。完成选择后不要点击 "
+                "Add to Active Phases 或 Close，直接切回本终端输入 yes；"
+                "如无法找到任一目标请输入 no： "
+            ),
+        )
+
     def confirm_active_phases(self, required: tuple[str, ...]) -> ObservationResult[bool]:
         if not self.settings.operator_input_enabled:
             return self._workspace(True)
@@ -343,6 +370,20 @@ class OperatorStateReader:
             prompt=(
                 "请在 xTALView 中确认所有要求材质均已出现在 Active Phases；"
                 "然后直接切回本终端输入 yes（输入后会自动切回 xTALView）： "
+            ),
+        )
+
+    def confirm_hdf5_export_location(self, directory: str) -> ObservationResult[bool]:
+        if not self.settings.operator_input_enabled:
+            return self._workspace(True)
+        return self._operator(
+            name="operator_confirm_hdf5_export_location",
+            fn=prompt_yes_no,
+            target_app="xTALView",
+            prompt=(
+                "请检查 Export as HDF5 对话框中预填的 Save location：其父目录必须为 "
+                f"{directory}，且目标文件不得已存在。不要自行点击 Confirm；"
+                "确认无覆盖风险后直接切回本终端输入 yes，否则输入 no： "
             ),
         )
 

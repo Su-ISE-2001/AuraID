@@ -1,0 +1,177 @@
+{
+  "schema_version": "1.1",
+  "source_image": "C:\\Users\\Howmu\\Documents\\我的文档\\Agent学习\\AuraID\\ebsd_ui_component_labeler\\input\\EBSD_interface_LivePointsInspection_Add_Phases.png",
+  "source_sha256": "de11069abfb5ddf8fd9ee5bd6a39b1553ac7f410066b937267466ff96e520c2d",
+  "image_size": {
+    "width_px": 1920,
+    "height_px": 1200
+  },
+  "coordinate_convention": {
+    "origin": "top_left",
+    "pixel_bbox": "[left, top, right, bottom], right/bottom exclusive",
+    "normalized_bbox": "pixel coordinates divided by image width/height",
+    "tag_order": "top-to-bottom rows, then left-to-right"
+  },
+  "line_thickness_px": 3,
+  "component_count": 3,
+  "components": [
+    {
+      "tag": "ui_001",
+      "name": "main_frame",
+      "frame_bbox_px": [
+        304,
+        380,
+        881,
+        881
+      ],
+      "frame_bbox_norm": [
+        0.158333,
+        0.316667,
+        0.458854,
+        0.734167
+      ],
+      "interaction_bbox_px": [
+        307,
+        383,
+        878,
+        878
+      ],
+      "interaction_bbox_norm": [
+        0.159896,
+        0.319167,
+        0.457292,
+        0.731667
+      ],
+      "center_px": [
+        592.5,
+        630.5
+      ],
+      "center_norm": [
+        0.308594,
+        0.525417
+      ],
+      "width_px": 571,
+      "height_px": 495,
+      "detection": {
+        "side_coverage": 1.0,
+        "border_area_ratio": 1.0,
+        "interior_ratio": 0.0,
+        "interior_span": 0.0,
+        "rectangularity": 0.996239,
+        "method": "enclosed_red_frame"
+      }
+    },
+    {
+      "tag": "ui_002",
+      "name": "add_phase_button",
+      "frame_bbox_px": [
+        316,
+        914,
+        470,
+        938
+      ],
+      "frame_bbox_norm": [
+        0.164583,
+        0.761667,
+        0.244792,
+        0.781667
+      ],
+      "interaction_bbox_px": [
+        319,
+        917,
+        467,
+        935
+      ],
+      "interaction_bbox_norm": [
+        0.166146,
+        0.764167,
+        0.243229,
+        0.779167
+      ],
+      "center_px": [
+        393.0,
+        926.0
+      ],
+      "center_norm": [
+        0.204687,
+        0.771667
+      ],
+      "width_px": 148,
+      "height_px": 18,
+      "detection": {
+        "side_coverage": 1.0,
+        "border_area_ratio": 1.0,
+        "interior_ratio": 0.0,
+        "interior_span": 0.0,
+        "rectangularity": 0.943,
+        "method": "enclosed_red_frame"
+      }
+    },
+    {
+      "tag": "ui_003",
+      "name": "close_button",
+      "frame_bbox_px": [
+        1529,
+        933,
+        1615,
+        959
+      ],
+      "frame_bbox_norm": [
+        0.796354,
+        0.7775,
+        0.841146,
+        0.799167
+      ],
+      "interaction_bbox_px": [
+        1532,
+        936,
+        1612,
+        956
+      ],
+      "interaction_bbox_norm": [
+        0.797917,
+        0.78,
+        0.839583,
+        0.796667
+      ],
+      "center_px": [
+        1572.0,
+        946.0
+      ],
+      "center_norm": [
+        0.81875,
+        0.788333
+      ],
+      "width_px": 80,
+      "height_px": 20,
+      "detection": {
+        "side_coverage": 1.0,
+        "border_area_ratio": 1.0,
+        "interior_ratio": 0.0,
+        "interior_span": 0.0,
+        "rectangularity": 0.941796,
+        "method": "enclosed_red_frame"
+      }
+    }
+  ],
+  "controls": {
+    "ui_001": [
+      0.159896,
+      0.319167,
+      0.457292,
+      0.731667
+    ],
+    "ui_002": [
+      0.166146,
+      0.764167,
+      0.243229,
+      0.779167
+    ],
+    "ui_003": [
+      0.797917,
+      0.78,
+      0.839583,
+      0.796667
+    ]
+  }
+}

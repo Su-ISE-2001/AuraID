@@ -124,7 +124,9 @@ class ScriptedCaller:
         "operator_confirm_full_insertion_path_clear": True,
         "operator_report_full_insertion_result": "complete_clear",
         "operator_confirm_inserted_pattern_acquired": True,
+        "operator_confirm_phase_candidates_selected": True,
         "operator_confirm_active_phases": True,
+        "operator_confirm_hdf5_export_location": True,
         "operator_enter_index_quality_center": 20.0,
         "operator_enter_index_quality_upper_left": 30.0,
         "operator_enter_index_quality_upper_right": 30.0,
@@ -227,9 +229,8 @@ def make_ready_workspace(root: Path) -> dict:
     export_dir.mkdir(parents=True, exist_ok=True)
     defaults["export"]["directory"] = str(export_dir)
     placeholder = [0.4, 0.4, 0.45, 0.45]
-    for name, value in list(data["controls"].items()):
-        if value is None:
-            data["controls"][name] = placeholder
+    if any(value is None for value in data["controls"].values()):
+        raise AssertionError("workspace controls must not contain null values")
     for name, value in list(data["regions"].items()):
         if value is None:
             data["regions"][name] = placeholder
@@ -604,7 +605,14 @@ class EbsdWorkflowTests(unittest.TestCase):
             self.assertNotIn("open_file_menu_hdf5", names)
             exports = Path(config.data["defaults"]["export"]["directory"])
             self.assertEqual([], list(exports.glob("*.ang")))
-            self.assertEqual([], list(exports.glob("*.h5")))
+            self.assertEqual(
+                [],
+                [
+                    path
+                    for path in exports.iterdir()
+                    if path.suffix.casefold() in {".h5", ".hdf5"}
+                ],
+            )
             self.assertFalse(
                 context.state.data["75_live_points_quality_gate"]["passed"]
             )
@@ -667,6 +675,63 @@ class EbsdWorkflowTests(unittest.TestCase):
             names = [item[1] for item in timeline]
             self.assertNotIn("open_map_acquisition", names)
             self.assertNotIn("open_file_menu_ang", names)
+
+    def test_phase_selection_veto_blocks_add_map_and_export(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            image_path = root / "detector.png"
+            write_checkerboard(image_path)
+            timeline = []
+            config = FakeConfig(make_ready_workspace(root), root)
+            context = RecordingContext(
+                config,
+                RecordingGui(image_path, timeline),
+                root / "run",
+                timeline,
+                responses={"operator_confirm_phase_candidates_selected": False},
+            )
+
+            with self.assertRaisesRegex(
+                WorkflowFail,
+                "phase_candidates_not_selected",
+            ):
+                EbsdWorkflow().run(context)
+
+            names = [item[1] for item in timeline]
+            self.assertIn("open_add_phases", names)
+            self.assertIn("position_pointer_in_phase_main_frame", names)
+            self.assertNotIn("add_selected_phases", names)
+            self.assertNotIn("close_phase_dialog", names)
+            self.assertNotIn("open_map_acquisition", names)
+            self.assertNotIn("open_file_menu_ang", names)
+
+    def test_hdf5_location_veto_blocks_confirm_and_final_ok(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            image_path = root / "detector.png"
+            write_checkerboard(image_path)
+            timeline = []
+            config = FakeConfig(make_ready_workspace(root), root)
+            context = RecordingContext(
+                config,
+                RecordingGui(image_path, timeline),
+                root / "run",
+                timeline,
+                responses={"operator_confirm_hdf5_export_location": False},
+            )
+
+            with self.assertRaisesRegex(
+                WorkflowFail,
+                "hdf5_export_location_not_confirmed",
+            ):
+                EbsdWorkflow().run(context)
+
+            names = [item[1] for item in timeline]
+            self.assertIn("save_export_ang", names)
+            self.assertIn("confirm_export_result_ang", names)
+            self.assertIn("select_export_hdf5", names)
+            self.assertNotIn("confirm_export_hdf5", names)
+            self.assertNotIn("confirm_export_result_hdf5", names)
 
     def test_mock_state_reader_rejects_out_of_range_stage_z(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -870,6 +935,7 @@ class EbsdWorkflowTests(unittest.TestCase):
                 "operator_confirm_full_insertion_path_clear": "xtalview",
                 "operator_report_full_insertion_result": "xtalview",
                 "operator_confirm_inserted_pattern_acquired": "xtalview",
+                "operator_confirm_phase_candidates_selected": "xtalview",
                 "operator_confirm_active_phases": "xtalview",
                 "operator_enter_index_quality_center": "xtalview",
                 "operator_enter_index_quality_upper_left": "xtalview",
@@ -878,6 +944,7 @@ class EbsdWorkflowTests(unittest.TestCase):
                 "operator_enter_index_quality_lower_right": "xtalview",
                 "operator_confirm_total_acquisition_time": "xtalview",
                 "operator_confirm_map_complete": "xtalview",
+                "operator_confirm_hdf5_export_location": "xtalview",
             }
             for prompt_name, target in focus_targets.items():
                 with self.subTest(prompt=prompt_name):
@@ -975,6 +1042,32 @@ class EbsdWorkflowTests(unittest.TestCase):
             )
             self.assertLess(names.index("open_live_points"), names.index("open_map_acquisition"))
             self.assertLess(names.index("start_map_acquisition"), names.index("open_file_menu_ang"))
+            self.assertLess(
+                names.index("operator_confirm_phase_candidates_selected"),
+                names.index("add_selected_phases"),
+            )
+            self.assertLess(
+                names.index("add_selected_phases"),
+                names.index("close_phase_dialog"),
+            )
+            self.assertLess(
+                names.index("type_export_filename_ang"),
+                names.index("save_export_ang"),
+            )
+            self.assertLess(
+                names.index("save_export_ang"),
+                names.index("confirm_export_result_ang"),
+            )
+            self.assertLess(
+                names.index("operator_confirm_hdf5_export_location"),
+                names.index("confirm_export_hdf5"),
+            )
+            self.assertLess(
+                names.index("confirm_export_hdf5"),
+                names.index("confirm_export_result_hdf5"),
+            )
+            self.assertNotIn("type_export_filename_hdf5", names)
+            self.assertNotIn("save_export_hdf5", names)
             right_click = next(
                 item for item in timeline if item[1] == "open_map_context_menu"
             )

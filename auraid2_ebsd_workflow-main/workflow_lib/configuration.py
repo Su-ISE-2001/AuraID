@@ -48,10 +48,9 @@ REQUIRED_CONTROLS = (
     "xtal_live_points_tab",
     "xtal_single_pattern_acquisition",
     "xtal_add_phases",
-    "phase_dialog_search_input",
-    "phase_dialog_first_result",
-    "phase_dialog_add_to_active",
-    "phase_dialog_close",
+    "phase_dialog_main_frame",
+    "phase_dialog_add_phase_button",
+    "phase_dialog_close_button",
     "xtal_map_acquisition_tab",
     "xtal_fixed_map_size",
     "xtal_step_size_input",
@@ -60,7 +59,10 @@ REQUIRED_CONTROLS = (
     "xtal_file_menu",
     "xtal_export_ang_menu_item",
     "xtal_export_hdf5_menu_item",
-    "save_dialog_filename_input",
+    "xtal_export_ang_filename_input",
+    "xtal_export_ang_save_button",
+    "xtal_export_hdf5_confirm_button",
+    "xtal_export_result_ok_button",
 )
 
 REQUIRED_REGIONS = (
@@ -239,7 +241,7 @@ class EbsdRunSettings:
                 timing.get("export_dialog_wait_s", 2.0)
             ),
             export_dir=str(export.get("directory", "exports")).strip(),
-            hdf5_extension=str(export.get("hdf5_extension", ".h5")).strip(),
+            hdf5_extension=str(export.get("hdf5_extension", ".hdf5")).strip(),
             expected_screen_width=int(screen.get("width", 1920)),
             expected_screen_height=int(screen.get("height", 1200)),
         )

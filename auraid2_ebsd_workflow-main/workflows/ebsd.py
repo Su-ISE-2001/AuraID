@@ -128,7 +128,7 @@ class EbsdWorkflow:
             self.link_and_validate_fwd(ctx, settings)
             self.move_to_ebsd_position(ctx, settings)
             self.prepare_image_quality(ctx, settings)
-            self.prepare_xtal_detector(ctx, settings)
+            self.prepare_xtal_detector(ctx, settings) #这一步完成之后需要人工判断一下图像是否清晰，图像不清晰需要在Apreo中调整焦距，然后继续workflow
             self.configure_phases(ctx, settings)
             live_points_quality = self.assess_live_points_quality(ctx, settings)
             total_acquisition_time_s = self.configure_map(ctx, settings)
@@ -832,31 +832,42 @@ class EbsdWorkflow:
             if settings.phases_to_add:
                 click_control(ctx, "xtal_add_phases", name="open_add_phases")
                 wait_chunked(ctx, settings.control_wait_s, name="wait_phase_dialog")
-                for phase in settings.phases_to_add:
-                    replace_control_text(
-                        ctx,
-                        "phase_dialog_search_input",
-                        phase,
-                        wait_s=settings.control_wait_s,
-                        name=f"search_phase_{phase}",
+                move_to_control(
+                    ctx,
+                    "phase_dialog_main_frame",
+                    name="position_pointer_in_phase_main_frame",
+                )
+                selection = self._reader(
+                    ctx, settings
+                ).confirm_phase_candidates_selected(settings.phases_to_add)
+                if not selection.value:
+                    raise WorkflowFail(
+                        "phase_candidates_not_selected",
+                        {
+                            "required": list(settings.phases_to_add),
+                            "selection_source": selection.source,
+                            "policy": (
+                                "operator must select exact phase rows in main_frame; "
+                                "scroll down inside the frame when required"
+                            ),
+                        },
                     )
-                    click_control(
-                        ctx,
-                        "phase_dialog_first_result",
-                        name=f"select_phase_{phase}",
-                    )
-                    click_control(
-                        ctx,
-                        "phase_dialog_add_to_active",
-                        name=f"add_active_phase_{phase}",
-                    )
-                    wait_chunked(
-                        ctx,
-                        settings.control_wait_s,
-                        name=f"wait_add_phase_{phase}",
-                    )
-                    added.append(phase)
-                click_control(ctx, "phase_dialog_close", name="close_phase_dialog")
+                click_control(
+                    ctx,
+                    "phase_dialog_add_phase_button",
+                    name="add_selected_phases",
+                )
+                wait_chunked(
+                    ctx,
+                    settings.control_wait_s,
+                    name="wait_add_selected_phases",
+                )
+                added.extend(settings.phases_to_add)
+                click_control(
+                    ctx,
+                    "phase_dialog_close_button",
+                    name="close_phase_dialog",
+                )
                 wait_chunked(ctx, settings.control_wait_s, name="wait_phase_dialog_close")
 
             evidence = ctx.gui.screenshot(
@@ -879,6 +890,7 @@ class EbsdWorkflow:
                     "requested": list(settings.material_phases),
                     "existing": list(settings.existing_phases),
                     "added": added,
+                    "selection_mode": "operator_assisted_dynamic_main_frame",
                     "evidence": evidence.crop("active_phases"),
                 },
             )
@@ -1120,11 +1132,9 @@ class EbsdWorkflow:
             timestamp = str(export_plan["timestamp"])
             ang_path = Path(export_plan["ang_path"])
             hdf5_path = Path(export_plan["hdf5_path"])
-            self._export_one(
+            self._export_ang(
                 ctx,
-                menu_control="xtal_export_ang_menu_item",
                 output_path=ang_path,
-                label="ang",
                 wait_s=settings.export_dialog_wait_s,
             )
             self._complete_stage(
@@ -1132,17 +1142,19 @@ class EbsdWorkflow:
                 "95_ang_exported",
                 {"path": str(ang_path)},
             )
-            self._export_one(
+            hdf5_source = self._export_hdf5(
                 ctx,
-                menu_control="xtal_export_hdf5_menu_item",
+                settings,
                 output_path=hdf5_path,
-                label="hdf5",
                 wait_s=settings.export_dialog_wait_s,
             )
             self._complete_stage(
                 ctx,
                 "96_hdf5_exported",
-                {"path": str(hdf5_path)},
+                {
+                    "path": str(hdf5_path),
+                    "source_path_before_normalization": str(hdf5_source),
+                },
             )
             return {
                 "timestamp": timestamp,
@@ -1150,15 +1162,21 @@ class EbsdWorkflow:
                 "hdf5": str(hdf5_path),
             }
 
-    def _export_one(
+    def _open_export_dialog(
         self,
         ctx,
         *,
         menu_control: str,
-        output_path: Path,
         label: str,
         wait_s: float,
     ) -> None:
+        click_control(ctx, "xtal_file_menu", name=f"open_file_menu_{label}")
+        wait_chunked(ctx, wait_s, name=f"wait_file_menu_{label}")
+        click_control(ctx, menu_control, name=f"select_export_{label}")
+        wait_chunked(ctx, wait_s, name=f"wait_export_dialog_{label}")
+
+    @staticmethod
+    def _require_new_export_target(output_path: Path, label: str) -> None:
         if output_path.exists():
             raise WorkflowFail(
                 "export_target_exists",
@@ -1168,24 +1186,146 @@ class EbsdWorkflow:
                     "policy": "existing files are never overwritten",
                 },
             )
-        click_control(ctx, "xtal_file_menu", name=f"open_file_menu_{label}")
-        wait_chunked(ctx, wait_s, name=f"wait_file_menu_{label}")
-        click_control(ctx, menu_control, name=f"select_export_{label}")
-        wait_chunked(ctx, wait_s, name=f"wait_export_dialog_{label}")
-        click_control(
-            ctx,
-            "save_dialog_filename_input",
-            name=f"focus_export_filename_{label}",
-        )
-        hotkey(ctx, "ctrl", "a", name=f"select_export_filename_{label}")
-        type_text(ctx, str(output_path), name=f"type_export_filename_{label}")
-        press(ctx, "enter", name=f"save_export_{label}")
-        wait_chunked(ctx, wait_s, name=f"wait_export_file_{label}")
+
+    @staticmethod
+    def _verify_nonempty_export(output_path: Path, label: str) -> None:
         if not output_path.is_file() or output_path.stat().st_size <= 0:
             raise WorkflowFail(
                 "export_not_created",
                 {"format": label, "path": str(output_path)},
             )
+
+    def _export_ang(
+        self,
+        ctx,
+        *,
+        output_path: Path,
+        wait_s: float,
+    ) -> None:
+        self._require_new_export_target(output_path, "ang")
+        self._open_export_dialog(
+            ctx,
+            menu_control="xtal_export_ang_menu_item",
+            label="ang",
+            wait_s=wait_s,
+        )
+        click_control(
+            ctx,
+            "xtal_export_ang_filename_input",
+            name="focus_export_filename_ang",
+        )
+        hotkey(ctx, "ctrl", "a", name="select_export_filename_ang")
+        type_text(ctx, str(output_path), name="type_export_filename_ang")
+        click_control(
+            ctx,
+            "xtal_export_ang_save_button",
+            name="save_export_ang",
+        )
+        wait_chunked(ctx, wait_s, name="wait_export_file_ang")
+        click_control(
+            ctx,
+            "xtal_export_result_ok_button",
+            name="confirm_export_result_ang",
+        )
+        wait_chunked(ctx, wait_s, name="wait_export_result_ang")
+        self._verify_nonempty_export(output_path, "ang")
+
+    def _export_hdf5(
+        self,
+        ctx,
+        settings: EbsdRunSettings,
+        *,
+        output_path: Path,
+        wait_s: float,
+    ) -> Path:
+        self._require_new_export_target(output_path, "hdf5")
+        before = self._snapshot_hdf5_files(output_path.parent)
+        self._open_export_dialog(
+            ctx,
+            menu_control="xtal_export_hdf5_menu_item",
+            label="hdf5",
+            wait_s=wait_s,
+        )
+        location = self._reader(ctx, settings).confirm_hdf5_export_location(
+            str(output_path.parent)
+        )
+        if not location.value:
+            raise WorkflowFail(
+                "hdf5_export_location_not_confirmed",
+                {
+                    "expected_directory": str(output_path.parent),
+                    "policy": "do not confirm an unknown or existing HDF5 target",
+                },
+            )
+        click_control(
+            ctx,
+            "xtal_export_hdf5_confirm_button",
+            name="confirm_export_hdf5",
+        )
+        wait_chunked(ctx, wait_s, name="wait_export_file_hdf5")
+        click_control(
+            ctx,
+            "xtal_export_result_ok_button",
+            name="confirm_export_result_hdf5",
+        )
+        wait_chunked(ctx, wait_s, name="wait_export_result_hdf5")
+        source = self._normalize_hdf5_output(before, output_path)
+        self._verify_nonempty_export(output_path, "hdf5")
+        return source
+
+    @staticmethod
+    def _snapshot_hdf5_files(directory: Path) -> set[Path]:
+        try:
+            return {
+                path.resolve()
+                for path in directory.iterdir()
+                if path.is_file() and path.suffix.casefold() in {".h5", ".hdf5"}
+            }
+        except OSError as exc:
+            raise WorkflowFail(
+                "hdf5_export_directory_unreadable",
+                {"directory": str(directory), "error": str(exc)},
+            ) from exc
+
+    def _normalize_hdf5_output(
+        self,
+        before: set[Path],
+        output_path: Path,
+    ) -> Path:
+        output_path = output_path.resolve()
+        after = self._snapshot_hdf5_files(output_path.parent)
+        candidates = sorted(after - before, key=str)
+        if len(candidates) != 1:
+            raise WorkflowFail(
+                "hdf5_export_candidate_count_invalid",
+                {
+                    "directory": str(output_path.parent),
+                    "candidate_count": len(candidates),
+                    "candidates": [str(path) for path in candidates],
+                    "policy": "exactly one new .h5/.hdf5 file is required",
+                },
+            )
+        source = candidates[0]
+        self._verify_nonempty_export(source, "hdf5")
+        if source == output_path:
+            return source
+        if output_path.exists():
+            raise WorkflowFail(
+                "export_target_exists",
+                {"format": "hdf5", "path": str(output_path)},
+            )
+        try:
+            source.rename(output_path)
+        except OSError as exc:
+            raise WorkflowFail(
+                "hdf5_export_rename_failed",
+                {
+                    "source": str(source),
+                    "target": str(output_path),
+                    "error": str(exc),
+                },
+            ) from exc
+        return source
 
     def _operator_prompt_and_refocus(
         self,

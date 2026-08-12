@@ -34,6 +34,7 @@ class MockEbsdEnvironment:
     full_insertion_path_clear: bool = True
     detector_image_revision: int = 0
     active_phases: list[str] = field(default_factory=list)
+    selected_phase_candidates: list[str] = field(default_factory=list)
     index_quality: dict[str, float] = field(
         default_factory=lambda: {
             "center": 20.0,
@@ -169,10 +170,22 @@ class MockStateReader:
             self.environment.detector_image_revision > 0,
         )
 
+    def confirm_phase_candidates_selected(
+        self,
+        required: tuple[str, ...],
+    ) -> ObservationResult[bool]:
+        result = self._observe("phase_candidates_selected", True)
+        if result.value:
+            self.environment.selected_phase_candidates = list(required)
+        return result
+
     def confirm_active_phases(self, required: tuple[str, ...]) -> ObservationResult[bool]:
         actual = {phase.casefold() for phase in self.environment.active_phases}
         confirmed = all(phase.casefold() in actual for phase in required)
         return self._observe("active_phases", confirmed)
+
+    def confirm_hdf5_export_location(self, directory: str) -> ObservationResult[bool]:
+        return self._observe("hdf5_export_location", True)
 
     def read_index_quality(self, point_name: str) -> ObservationResult[float]:
         return self._observe(
@@ -211,6 +224,7 @@ class MockGui:
         self.environment = environment or MockEbsdEnvironment()
         self.ignored_mutations = set(ignored_mutations)
         self.pending_export: Path | None = None
+        self.last_ang_export: Path | None = None
 
     def health(self):
         self.timeline.append(("health", None, None))
@@ -261,11 +275,6 @@ class MockGui:
             text = str(action.get("text", ""))
             if text.lower().endswith((".ang", ".h5", ".hdf5")):
                 self.pending_export = Path(text)
-        elif action.get("type") == "press" and action.get("key") == "enter":
-            if self.pending_export is not None:
-                self.pending_export.parent.mkdir(parents=True, exist_ok=True)
-                self.pending_export.write_bytes(b"mock-ebsd-export")
-                self.pending_export = None
         return {"status": "ok"}
 
     def _mutate(self, name: str | None, action: dict | None = None) -> None:
@@ -296,12 +305,23 @@ class MockGui:
                 environment.detector_position = "full"
         elif name == "acquire_inserted_detector_image":
             environment.detector_image_revision += 1
-        elif name.startswith("add_active_phase_"):
-            phase = name.removeprefix("add_active_phase_")
-            if phase.casefold() not in {
-                existing.casefold() for existing in environment.active_phases
-            }:
-                environment.active_phases.append(phase)
+        elif name == "add_selected_phases":
+            active = {phase.casefold() for phase in environment.active_phases}
+            for phase in environment.selected_phase_candidates:
+                if phase.casefold() not in active:
+                    environment.active_phases.append(phase)
+                    active.add(phase.casefold())
+            environment.selected_phase_candidates = []
+        elif name == "save_export_ang" and self.pending_export is not None:
+            self.pending_export.parent.mkdir(parents=True, exist_ok=True)
+            self.pending_export.write_bytes(b"mock-ebsd-ang-export")
+            self.last_ang_export = self.pending_export
+            self.pending_export = None
+        elif name == "confirm_export_hdf5" and self.last_ang_export is not None:
+            auto_path = self.last_ang_export.with_name(
+                f"{self.last_ang_export.stem}_xtalview_auto.hdf5"
+            )
+            auto_path.write_bytes(b"mock-ebsd-hdf5-export")
         elif name == "set_map_step_size_nm:type" and action is not None:
             environment.map_step_size_nm = float(action["text"])
         elif name == "start_map_acquisition":

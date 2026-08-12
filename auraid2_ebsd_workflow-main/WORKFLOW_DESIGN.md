@@ -43,7 +43,7 @@ Workflow 不再直接读取供应商 SDK 对象，也不在各阶段直接调用
 
 > ⚠️ **安全门：** 平台停止状态、Stage Z/FWD 数值、探头插入路径和 Map 完成状态必须由现场操作员确认。任一检查被否决时，流程在下一次硬件动作前终止；终止流程不会自动回撤已经插入的探头。
 
-> 📌 **当前状态：** 下述内容是已经编码的目标执行顺序，不代表当前配置已允许操作硬件。`workspace.yaml` 仍将 `hardware_actions_enabled`、`ui_calibration_confirmed` 和 `operator_input_enabled` 设为 `false`，且关键坐标与样品参数尚未补齐；`_preflight` 会在任何 GUI 动作之前终止，不能绕过该门控。
+> 📌 **当前状态：** 下述内容是已经编码的目标执行顺序，不代表当前配置已允许操作硬件。`workspace.yaml` 仍将 `hardware_actions_enabled`、`ui_calibration_confirmed` 和 `operator_input_enabled` 设为 `false`；虽然所有 `controls` 已有坐标，`regions.xtal_detector_insertion_status` 仍为 `null`，且样品参数尚未补齐。`_preflight` 会在任何 GUI 动作之前终止，不能绕过该门控。
 
 ### 流程总览
 
@@ -119,7 +119,7 @@ flowchart TB
 
 ### Apreo 定位与成像准备
 
-1. **进入 EBSD mode 并选择 Region。** 检查 `Turn on/off EBSD mode` 当前状态；仅在尚未开启时点击，避免把已经开启的模式关闭。在弹出的区域选择界面中选择 `Flat Region`、`Edge1`、`Edge2` 或 `Pre-tilted Region`，再点击 `Go To`。等待后必须确认 Region 正确且平台已经停止移动。
+1. **进入 EBSD mode 并选择 Region。** 检查 `Turn on/off EBSD mode` 当前状态；仅在尚未开启时点击，避免把已经开启的模式关闭。打开 EBSD mode 后，在弹窗中点击 `select_region下拉菜单`，选择 `Flat Region`、`Edge1`、`Edge2` 或 `Pre-tilted Region`，然后点击 `Go To`。等待后必须确认 Region 正确且平台已经停止移动。
 2. **设置探测器参数。** 根据样品类型修改“探测器参数栏”的导航倍率、加速电压和束流电流；默认依次为 `300×`、`10.00 kV` 和 `3.2 nA`。截图留证并确认界面显示值与配置一致。
 3. **对齐视图并定位样品。** 同时观察装置正视图、装置俯视图、探测器视图1和探测器视图2。正视图与俯视图方向不一致时，可将俯视图旋转 `0°`、`90°`、`180°` 或 `270°` 作为对齐证据；俯视图只用于观察，不作为移动点击目标。确认相关视图左上角均为播放状态后，只能在装置正视图、探测器视图1或探测器视图2中双击目标位置；移动完成后确认平台已经停止且样品位于目标区域。
 4. **关联并校验 Stage Z/FWD。** 点击 `Link Z to FWD`，将当前 Z 轴值转换为探测器至样品台距离，再读取“EBSD mode 可调节详细参数”中 Stage 的 Z/FWD 数值。只有数值处于 `13–15 mm`（含边界）时才能继续，超界立即终止。
@@ -132,13 +132,13 @@ flowchart TB
 
 9. **分两级安全插入探头。** 将窗口2的 xTALView 置于前台并进入 `Detector Setup`，先确认 `State: Ready`、探头停止且 CCD Camera 正视图可用。将鼠标移动到 `Move to Safe Inserted Position` 上但不点击，保存并分析装置正视图；只有操作员确认整个路径无接触风险后才点击。确认 Safe 移动完成、状态恢复为 `Ready`、实际位置正确且仍无接触后，再用完全相同的“悬停预览—正视图检查—人工确认”流程执行 `Move to Full Inserted Position`。当前实现不使用模型自动判断碰撞；任一级存在风险都必须在点击前终止。
 10. **获取插入后的新图像。** 点击 `acquire new image`，等待新图像生成，并确认探测器视图已经更新且探头仍未接触样品。
-11. **配置材质物相。** 进入 `Live Points Inspection`，点击 `Add Phases`。在弹窗中逐个搜索并选择要求的材质，再点击 `Add to Active Phases`；全部添加后点击 `Close`，并确认所有要求材质均出现在 `Active Phases` 中。已有材质不重复添加。
+11. **配置材质物相。** 进入 `Live Points Inspection`，点击 `Add Phases`。弹窗的 `main_frame` 是包含多个材质的动态候选列表；当前没有 OCR 或按文本定位具体候选行的能力，因此不宣称自动识别行。操作员必须按 `material_phases` 在 `main_frame` 中选择一个或多个材质；所需材质不在当前可见区域时，将鼠标置于 frame 内并向下滚动。操作员确认选择完成后，workflow 依次点击 `add_phase_button` 和 `close_button`，然后再由操作员确认所有要求材质均出现在 `Active Phases` 中。`existing_phases` 中已有的材质不重复添加。
 12. **执行五点 Index Quality 门控。** 选择 `Single Pattern Acquisition`，在探测器视图的中心、左上、右上、左下和右下均匀采集五点。逐点保存 Pattern 与 `Phases analysis results`，并记录未舍入的原始 `Index Quality`。使用五点算术平均值判断：仅当平均值严格大于 `28` 时进入 Map；平均值小于或等于 `28`、数值缺失或非有限时立即终止 Map 与导出。此时探头可能仍在 Full 位置，必须由操作员按设备规程恢复安全状态。
 
 ### Map 采集与结果导出
 
 13. **配置并完成 Map Acquisition。** 进入 `Map Acquisition`，在探测器视图窗口中右键打开菜单并选择 `Full-screen map`。在 `Resolution & Size` 中选择 `Fixed Map Size`，按要求设置 `Step Size`，默认 `500 nm`。记录 `Total Acquisition Time`，点击 `Map Start` 启动采集，按该时长加安全缓冲分段等待，最后由操作员确认处理已经完成。
-14. **导出两种结果。** Map 完成后打开菜单栏 `File`，先选择 `Export as ANG`，再选择 `Export as HDF5`。两个文件使用硬件动作前预留的同一个 run 时间戳，并按“样品名称 + 时间”命名；HDF5 默认使用 `.h5` 扩展名。保存前拒绝覆盖已有文件，保存后分别确认新文件存在且非空。只有 ANG 和 HDF5 都通过验证后才写入 `99_complete`。
+14. **导出两种结果。** Map 完成后，ANG 依次执行 `File > Export as ANG`、在弹窗中输入绝对文件名、点击 `Save`、再点击最终通用 `OK`。HDF5 依次执行 `File > Export as HDF5`；其弹窗中的 `Save location` 由 xTALView 预填，在该位置已指向 `export.directory` 的前提下直接点击 `Confirm`，然后点击最终通用 `OK`。workflow 在导出前快照该目录，导出后只接受唯一新建且非空的 `.h5`/`.hdf5` 候选；若候选不是计划目标名，则在不覆盖任何已有文件的前提下重命名为“样品名称 + 同一运行时间戳”（计划名默认使用 `.hdf5`，也兼容 `.h5`）。候选为 0 个或多个时立即失败，不猜测文件。只有 ANG 和 HDF5 都通过验证后才写入 `99_complete`。
 
 ## ⚙️ 配置与动作边界
 
@@ -163,13 +163,17 @@ flowchart TB
   Index Quality 的算术平均值；只有平均值严格大于 28 才允许进入 Map。
 - 探头插入或 IQ 门控失败会阻止 Map 与导出，但不会自动回撤探头；状态记录会明确提示探头可能
   仍处于插入位置，现场操作员负责按设备规程恢复安全状态。
-- 材质名称去重但保持原顺序；`existing_phases` 中已有的材质不会重复添加。
+- 材质名称去重但保持原顺序；`existing_phases` 中已有的材质不会重复添加。Add Phases
+  的 `main_frame` 只标定了动态列表区域，未标定各材质行；当前安全实现是操作员在该区域内
+  选择和滚动，workflow 不会用固定行号或模糊坐标猜测物相。
 - 对焦最多在两个方向各搜索有限步数并返回已观测到的最佳位置；恢复后会重新计算最终画面，
   最终分数低于正数标定阈值时禁止进入 Tilt、物相和采集阶段，不能借历史高分通过。
 - Full-screen map 必须使用右键打开上下文菜单。
 - 单次 Runtime wait 不超过 30 秒，长采集等待会拆分，避免 HTTP 60 秒超时。
 - 导出目录必须在任何硬件动作前存在且可写；ANG/HDF5 目标也在此前规划并确认不存在。
   两种格式使用同一个时间戳，清理 Windows 非法字符，拒绝覆盖、旧文件假成功和空文件。
+  HDF5 的 xTALView 预填 `Save location` 必须指向 `export.directory`；workflow 只在该目录中接受唯一
+  新建且非空的 `.h5`/`.hdf5` 文件，必要时无覆盖重命名，候选数不等于 1 则失败。
 - 当前没有跨进程 resume；每次运行需要操作员确认是新的完整采集，失败后必须先恢复安全状态。
 
 ## 🔍 当前无法自动验证的状态
@@ -181,6 +185,7 @@ flowchart TB
 - Link Z 后实际 Stage Z/FWD 数值；
 - Total Acquisition Time 换算后的秒数；
 - Apreo/xTALView 是否确实处于前台；
+- Add Phases 动态 `main_frame` 中需要的材质行是否已选中；
 - 要求的材质是否都在 Active Phases；
 - 探头 Safe/Full 插入路径是否与样品存在接触风险；
 - Detector Setup 是否为 `State: Ready`、探头是否停止以及实际插入位置；
@@ -195,11 +200,24 @@ flowchart TB
 随后执行一次 `Alt+Tab` 返回目标应用。因为 Runtime 没有按窗口标题聚焦的能力，如果两次切换之间
 经过其他窗口，工作流必须停止，不能继续使用绝对坐标。
 
-## ✍️ 后续标注
+## ✍️ 标注与校准状态
 
-完整执行还依赖 EBSD mode 真实开关、Move to EBSD 确认框、Add Phases 对话框、导出/保存
-对话框的子控件坐标，以及覆盖 Detector Setup 中 `State`、`Actual position (mm)` 与
-`Actual position name` 的 `xtal_detector_insertion_status` 区域。`ui_012` 与 `ui_016` 当前
-名称重复，因此开关坐标保持为 `null`。
+EBSD mode 开关已明确映射到 Apreo 主界面的 `ui_012`，Select region 弹窗中的下拉菜单与
+`Go To` 也已完成标注。本轮又向 `coordinate_sources` 加入 6 组组件数据：
+
+- `Apreo_move_to_ebsd_position_components.json`；
+- `EBSD_interface_LivePointsInspection_Add_Phases_components.json`；
+- `EBSD_interface_MapAcquisition_File_components.json`；
+- `EBSD_interface_MapAcquisition_File_ANG_components.json`；
+- `EBSD_interface_MapAcquisition_File_HDF5_components.json`；
+- `EBSD_interface_MapAcquisition_File_Save_OK_components.json`。
+
+它们标定了 `apreo_move_to_ebsd_ok`、Add Phases 的 `main_frame`/`add_phase_button`/
+`close_button`，以及 ANG/HDF5 菜单项、ANG 文件名与 Save、HDF5 Confirm 和两种导出共用的
+最终 OK，共 10 个 controls。当前 `controls` 已无 `null`；旧的物相搜索框、首个搜索结果以及
+两种格式共用的保存文件名输入假设已移除。
+
+`regions.xtal_detector_insertion_status` 仍为 `null`；它必须覆盖 Detector Setup 的 `State`、
+`Actual position (mm)` 与 `Actual position name`。因此生产 preflight 仍会阻断完整执行。
 其他从大区域截图手工细分的候选坐标也必须逐项在实际 1920x1200 布局下校准。只有完成全部校准
 后才能将 `ui_calibration_confirmed` 设为 `true`；单纯填入一个合法矩形不会绕过此安全闸门。

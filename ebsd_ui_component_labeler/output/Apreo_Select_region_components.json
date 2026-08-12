@@ -1,0 +1,125 @@
+{
+  "schema_version": "1.1",
+  "source_image": "C:\\Users\\Howmu\\Documents\\我的文档\\Agent学习\\AuraID\\ebsd_ui_component_labeler\\input\\Apreo_Select_region.png",
+  "source_sha256": "acff5cb50175f0f1f50175d1776c6fc4fd7e2bf83c4699a5705c8ecfbd411ea9",
+  "image_size": {
+    "width_px": 1920,
+    "height_px": 1200
+  },
+  "coordinate_convention": {
+    "origin": "top_left",
+    "pixel_bbox": "[left, top, right, bottom], right/bottom exclusive",
+    "normalized_bbox": "pixel coordinates divided by image width/height",
+    "tag_order": "top-to-bottom rows, then left-to-right"
+  },
+  "line_thickness_px": 3,
+  "component_count": 2,
+  "components": [
+    {
+      "tag": "ui_001",
+      "name": "select_region下拉菜单",
+      "frame_bbox_px": [
+        808,
+        596,
+        1107,
+        619
+      ],
+      "frame_bbox_norm": [
+        0.420833,
+        0.496667,
+        0.576562,
+        0.515833
+      ],
+      "interaction_bbox_px": [
+        811,
+        599,
+        1104,
+        616
+      ],
+      "interaction_bbox_norm": [
+        0.422396,
+        0.499167,
+        0.575,
+        0.513333
+      ],
+      "center_px": [
+        957.5,
+        607.5
+      ],
+      "center_norm": [
+        0.498698,
+        0.50625
+      ],
+      "width_px": 293,
+      "height_px": 17,
+      "detection": {
+        "side_coverage": 1.0,
+        "border_area_ratio": 1.0,
+        "interior_ratio": 0.0,
+        "interior_span": 0.0,
+        "rectangularity": 0.9438,
+        "method": "enclosed_red_frame"
+      }
+    },
+    {
+      "tag": "ui_002",
+      "name": "select_region_go_to",
+      "frame_bbox_px": [
+        990,
+        650,
+        1078,
+        671
+      ],
+      "frame_bbox_norm": [
+        0.515625,
+        0.541667,
+        0.561458,
+        0.559167
+      ],
+      "interaction_bbox_px": [
+        993,
+        653,
+        1075,
+        668
+      ],
+      "interaction_bbox_norm": [
+        0.517188,
+        0.544167,
+        0.559896,
+        0.556667
+      ],
+      "center_px": [
+        1034.0,
+        660.5
+      ],
+      "center_norm": [
+        0.538542,
+        0.550417
+      ],
+      "width_px": 82,
+      "height_px": 15,
+      "detection": {
+        "side_coverage": 1.0,
+        "border_area_ratio": 1.0,
+        "interior_ratio": 0.0,
+        "interior_span": 0.0,
+        "rectangularity": 0.928571,
+        "method": "enclosed_red_frame"
+      }
+    }
+  ],
+  "controls": {
+    "ui_001": [
+      0.422396,
+      0.499167,
+      0.575,
+      0.513333
+    ],
+    "ui_002": [
+      0.517188,
+      0.544167,
+      0.559896,
+      0.556667
+    ]
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "schema_version": "1.1",
+  "source_image": "C:\\Users\\Howmu\\Documents\\我的文档\\Agent学习\\AuraID\\ebsd_ui_component_labeler\\input\\Apreo_move_to_ebsd_position.png",
+  "source_sha256": "ecc7d545f164a882a38e4db1e33d80944f7739f1c6bddbded9f5e3fc7f4157a0",
+  "image_size": {
+    "width_px": 1920,
+    "height_px": 1200
+  },
+  "coordinate_convention": {
+    "origin": "top_left",
+    "pixel_bbox": "[left, top, right, bottom], right/bottom exclusive",
+    "normalized_bbox": "pixel coordinates divided by image width/height",
+    "tag_order": "top-to-bottom rows, then left-to-right"
+  },
+  "line_thickness_px": 3,
+  "component_count": 1,
+  "components": [
+    {
+      "tag": "ui_001",
+      "name": "apreo_move_to_ebsd_ok",
+      "frame_bbox_px": [
+        1020,
+        648,
+        1110,
+        671
+      ],
+      "frame_bbox_norm": [
+        0.53125,
+        0.54,
+        0.578125,
+        0.559167
+      ],
+      "interaction_bbox_px": [
+        1023,
+        651,
+        1107,
+        668
+      ],
+      "interaction_bbox_norm": [
+        0.532813,
+        0.5425,
+        0.576562,
+        0.556667
+      ],
+      "center_px": [
+        1065.0,
+        659.5
+      ],
+      "center_norm": [
+        0.554688,
+        0.549583
+      ],
+      "width_px": 84,
+      "height_px": 17,
+      "detection": {
+        "side_coverage": 1.0,
+        "border_area_ratio": 1.0,
+        "interior_ratio": 0.0,
+        "interior_span": 0.0,
+        "rectangularity": 0.935129,
+        "method": "enclosed_red_frame"
+      }
+    }
+  ],
+  "controls": {
+    "ui_001": [
+      0.532813,
+      0.5425,
+      0.576562,
+      0.556667
+    ]
+  }
+}

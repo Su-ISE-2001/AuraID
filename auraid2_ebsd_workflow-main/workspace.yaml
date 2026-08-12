@@ -29,26 +29,21 @@
     "apreo_ui_component_count": 18,
     "coordinate_sources": [
       "../ebsd_ui_component_labeler/output/Apreo_interface_components.json",
+      "../ebsd_ui_component_labeler/output/Apreo_Select_region_components.json",
+      "../ebsd_ui_component_labeler/output/Apreo_move_to_ebsd_position_components.json",
       "../ebsd_ui_component_labeler/output/EBSD_interface_DetectorSetup_components.json",
       "../ebsd_ui_component_labeler/output/EBSD_interface_LivePointsInspection_components.json",
-      "../ebsd_ui_component_labeler/output/EBSD_interface_MapAcquisition_components.json"
+      "../ebsd_ui_component_labeler/output/EBSD_interface_LivePointsInspection_Add_Phases_components.json",
+      "../ebsd_ui_component_labeler/output/EBSD_interface_MapAcquisition_components.json",
+      "../ebsd_ui_component_labeler/output/EBSD_interface_MapAcquisition_File_components.json",
+      "../ebsd_ui_component_labeler/output/EBSD_interface_MapAcquisition_File_ANG_components.json",
+      "../ebsd_ui_component_labeler/output/EBSD_interface_MapAcquisition_File_HDF5_components.json",
+      "../ebsd_ui_component_labeler/output/EBSD_interface_MapAcquisition_File_Save_OK_components.json"
     ],
     "ui_calibration": {
       "status": "required",
-      "ambiguous_controls": [
-        "apreo_ebsd_mode_toggle: ui_012 and ui_016 share the same label"
-      ],
-      "controls_requiring_new_annotations": [
-        "apreo_ebsd_mode_toggle",
-        "apreo_move_to_ebsd_ok",
-        "phase_dialog_search_input",
-        "phase_dialog_first_result",
-        "phase_dialog_add_to_active",
-        "phase_dialog_close",
-        "xtal_export_ang_menu_item",
-        "xtal_export_hdf5_menu_item",
-        "save_dialog_filename_input"
-      ],
+      "ambiguous_controls": [],
+      "controls_requiring_new_annotations": [],
       "regions_requiring_new_annotations": [
         "xtal_detector_insertion_status"
       ],
@@ -56,8 +51,6 @@
         "apreo_detector_magnification_input",
         "apreo_detector_voltage_input",
         "apreo_detector_current_input",
-        "apreo_region_dropdown",
-        "apreo_region_go_to",
         "apreo_position_ebsd",
         "apreo_detector_view_1_wd",
         "apreo_tilt_correction",
@@ -103,15 +96,15 @@
     "ui_017": [0.001563, 0.524167, 0.398958, 0.974167],
     "ui_018": [0.402604, 0.524167, 0.801562, 0.974167],
 
-    "apreo_ebsd_mode_toggle": null,
+    "apreo_ebsd_mode_toggle": [0.820833, 0.0225, 0.834896, 0.0575],
     "apreo_detector_magnification_input": [0.086458, 0.029167, 0.140104, 0.050833],
     "apreo_detector_voltage_input": [0.142188, 0.029167, 0.196354, 0.050833],
     "apreo_detector_current_input": [0.198438, 0.029167, 0.252083, 0.050833],
-    "apreo_region_dropdown": [0.835938, 0.091667, 0.935417, 0.111667],
-    "apreo_region_go_to": [0.938542, 0.0925, 0.975, 0.111667],
+    "apreo_region_dropdown": [0.422396, 0.499167, 0.575, 0.513333],
+    "apreo_region_go_to": [0.517188, 0.544167, 0.559896, 0.556667],
     "apreo_link_z_to_fwd": [0.298438, 0.029167, 0.314063, 0.051667],
     "apreo_position_ebsd": [0.895313, 0.163333, 0.973438, 0.183333],
-    "apreo_move_to_ebsd_ok": null,
+    "apreo_move_to_ebsd_ok": [0.532813, 0.5425, 0.576562, 0.556667],
     "apreo_detector_view_1_wd": [0.248438, 0.49, 0.298958, 0.52],
     "apreo_tilt_correction": [0.896875, 0.83, 0.908333, 0.843333],
 
@@ -123,19 +116,21 @@
     "xtal_live_points_tab": [0.0875, 0.064167, 0.173437, 0.081667],
     "xtal_single_pattern_acquisition": [0.379688, 0.104167, 0.391146, 0.121667],
     "xtal_add_phases": [0.767188, 0.100833, 0.816667, 0.1175],
-    "phase_dialog_search_input": null,
-    "phase_dialog_first_result": null,
-    "phase_dialog_add_to_active": null,
-    "phase_dialog_close": null,
+    "phase_dialog_main_frame": [0.159896, 0.319167, 0.457292, 0.731667],
+    "phase_dialog_add_phase_button": [0.166146, 0.764167, 0.243229, 0.779167],
+    "phase_dialog_close_button": [0.797917, 0.78, 0.839583, 0.796667],
     "xtal_map_acquisition_tab": [0.192708, 0.065, 0.261458, 0.081667],
     "xtal_fixed_map_size": [0.558854, 0.5625, 0.620833, 0.58],
     "xtal_step_size_input": [0.451042, 0.668333, 0.543229, 0.690833],
     "xtal_full_screen_map_menu_item": [0.214063, 0.339167, 0.302604, 0.360833],
     "xtal_map_start": [0.664583, 0.77, 0.809375, 0.79],
     "xtal_file_menu": [0.003125, 0.036667, 0.018229, 0.053333],
-    "xtal_export_ang_menu_item": null,
-    "xtal_export_hdf5_menu_item": null,
-    "save_dialog_filename_input": null
+    "xtal_export_ang_menu_item": [0.014063, 0.103333, 0.076042, 0.113333],
+    "xtal_export_hdf5_menu_item": [0.013021, 0.145, 0.076042, 0.156667],
+    "xtal_export_ang_filename_input": [0.072917, 0.385833, 0.227083, 0.3975],
+    "xtal_export_ang_save_button": [0.393229, 0.465, 0.430729, 0.475],
+    "xtal_export_hdf5_confirm_button": [0.597917, 0.564167, 0.634375, 0.574167],
+    "xtal_export_result_ok_button": [0.548438, 0.5425, 0.582812, 0.555]
   },
   "component_names": {
     "ui_001": "菜单栏",
@@ -211,7 +206,7 @@
     },
     "export": {
       "directory": "exports",
-      "hdf5_extension": ".h5"
+      "hdf5_extension": ".hdf5"
     },
     "expected_screen": {
       "width": 1920,

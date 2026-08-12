@@ -88,6 +88,115 @@ class EbsdScaffoldTests(unittest.TestCase):
         )
         self.assertTrue(self.workspace["metadata"]["workflow_defined"])
 
+    def test_every_control_is_calibrated_and_new_sources_are_recorded(self) -> None:
+        controls = self.workspace["controls"]
+        self.assertTrue(controls)
+        self.assertEqual([], [name for name, value in controls.items() if value is None])
+        self.assertTrue(
+            all(
+                len(box) == 4
+                and box[0] < box[2]
+                and box[1] < box[3]
+                and all(0.0 <= value <= 1.0 for value in box)
+                for box in controls.values()
+            )
+        )
+        self.assertEqual(
+            [],
+            self.workspace["metadata"]["ui_calibration"]
+            ["controls_requiring_new_annotations"],
+        )
+        self.assertIsNone(
+            self.workspace["regions"]["xtal_detector_insertion_status"],
+            "the remaining safety region must not be fabricated from a control",
+        )
+        obsolete = {
+            "phase_dialog_search_input",
+            "phase_dialog_first_result",
+            "phase_dialog_add_to_active",
+            "phase_dialog_close",
+            "save_dialog_filename_input",
+        }
+        self.assertTrue(obsolete.isdisjoint(controls))
+        expected_new_sources = {
+            "../ebsd_ui_component_labeler/output/"
+            "Apreo_move_to_ebsd_position_components.json",
+            "../ebsd_ui_component_labeler/output/"
+            "EBSD_interface_LivePointsInspection_Add_Phases_components.json",
+            "../ebsd_ui_component_labeler/output/"
+            "EBSD_interface_MapAcquisition_File_components.json",
+            "../ebsd_ui_component_labeler/output/"
+            "EBSD_interface_MapAcquisition_File_ANG_components.json",
+            "../ebsd_ui_component_labeler/output/"
+            "EBSD_interface_MapAcquisition_File_HDF5_components.json",
+            "../ebsd_ui_component_labeler/output/"
+            "EBSD_interface_MapAcquisition_File_Save_OK_components.json",
+        }
+        self.assertTrue(
+            expected_new_sources.issubset(
+                set(self.workspace["metadata"]["coordinate_sources"])
+            )
+        )
+
+    def test_new_semantic_controls_match_annotated_interaction_boxes(self) -> None:
+        labeler_output = REPOSITORY_ROOT / "ebsd_ui_component_labeler" / "output"
+        mappings = {
+            "apreo_move_to_ebsd_ok": (
+                "Apreo_move_to_ebsd_position_components.json",
+                "ui_001",
+            ),
+            "phase_dialog_main_frame": (
+                "EBSD_interface_LivePointsInspection_Add_Phases_components.json",
+                "ui_001",
+            ),
+            "phase_dialog_add_phase_button": (
+                "EBSD_interface_LivePointsInspection_Add_Phases_components.json",
+                "ui_002",
+            ),
+            "phase_dialog_close_button": (
+                "EBSD_interface_LivePointsInspection_Add_Phases_components.json",
+                "ui_003",
+            ),
+            "xtal_export_ang_menu_item": (
+                "EBSD_interface_MapAcquisition_File_components.json",
+                "ui_001",
+            ),
+            "xtal_export_hdf5_menu_item": (
+                "EBSD_interface_MapAcquisition_File_components.json",
+                "ui_002",
+            ),
+            "xtal_export_ang_filename_input": (
+                "EBSD_interface_MapAcquisition_File_ANG_components.json",
+                "ui_001",
+            ),
+            "xtal_export_ang_save_button": (
+                "EBSD_interface_MapAcquisition_File_ANG_components.json",
+                "ui_002",
+            ),
+            "xtal_export_hdf5_confirm_button": (
+                "EBSD_interface_MapAcquisition_File_HDF5_components.json",
+                "ui_001",
+            ),
+            "xtal_export_result_ok_button": (
+                "EBSD_interface_MapAcquisition_File_Save_OK_components.json",
+                "ui_001",
+            ),
+        }
+        cache = {}
+        for semantic_name, (filename, tag) in mappings.items():
+            data = cache.setdefault(
+                filename,
+                json.loads((labeler_output / filename).read_text(encoding="utf-8")),
+            )
+            component = next(
+                item for item in data["components"] if item["tag"] == tag
+            )
+            with self.subTest(control=semantic_name):
+                self.assertEqual(
+                    component["interaction_bbox_norm"],
+                    self.workspace["controls"][semantic_name],
+                )
+
     def test_semantic_regions_match_source_components(self) -> None:
         regions = self.workspace["regions"]
         controls = self.workspace["controls"]
