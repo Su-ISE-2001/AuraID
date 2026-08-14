@@ -1,0 +1,73 @@
+{
+  "schema_version": "1.1",
+  "source_image": "EBSD_interface_MapAcquisition_File_Save_OK.png",
+  "source_sha256": "dd01ddac418e9756e32e721d2a5b1fedb0ad53e34581b6f38f058e5538e77c86",
+  "image_size": {
+    "width_px": 1920,
+    "height_px": 1200
+  },
+  "coordinate_convention": {
+    "origin": "top_left",
+    "pixel_bbox": "[left, top, right, bottom], right/bottom exclusive",
+    "normalized_bbox": "pixel coordinates divided by image width/height",
+    "tag_order": "top-to-bottom rows, then left-to-right"
+  },
+  "line_thickness_px": 3,
+  "component_count": 1,
+  "components": [
+    {
+      "tag": "ui_001",
+      "name": "export_ang_or_hdf5_ok",
+      "frame_bbox_px": [
+        1050,
+        648,
+        1122,
+        669
+      ],
+      "frame_bbox_norm": [
+        0.546875,
+        0.54,
+        0.584375,
+        0.5575
+      ],
+      "interaction_bbox_px": [
+        1053,
+        651,
+        1119,
+        666
+      ],
+      "interaction_bbox_norm": [
+        0.548438,
+        0.5425,
+        0.582812,
+        0.555
+      ],
+      "center_px": [
+        1086.0,
+        658.5
+      ],
+      "center_norm": [
+        0.565625,
+        0.54875
+      ],
+      "width_px": 66,
+      "height_px": 15,
+      "detection": {
+        "side_coverage": 1.0,
+        "border_area_ratio": 1.0,
+        "interior_ratio": 0.0,
+        "interior_span": 0.0,
+        "rectangularity": 0.925606,
+        "method": "enclosed_red_frame"
+      }
+    }
+  ],
+  "controls": {
+    "ui_001": [
+      0.548438,
+      0.5425,
+      0.582812,
+      0.555
+    ]
+  }
+}

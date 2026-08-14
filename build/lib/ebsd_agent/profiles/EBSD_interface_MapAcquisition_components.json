@@ -1,0 +1,385 @@
+{
+  "schema_version": "1.1",
+  "source_image": "EBSD_interface_MapAcquisition.png",
+  "source_sha256": "07e3adb1e4ed55494dff0151dbf330a549ba2e3f5e281c59c5906e337ce6cc66",
+  "image_size": {
+    "width_px": 1920,
+    "height_px": 1200
+  },
+  "coordinate_convention": {
+    "origin": "top_left",
+    "pixel_bbox": "[left, top, right, bottom], right/bottom exclusive",
+    "normalized_bbox": "pixel coordinates divided by image width/height",
+    "tag_order": "top-to-bottom rows, then left-to-right"
+  },
+  "line_thickness_px": 3,
+  "component_count": 7,
+  "components": [
+    {
+      "tag": "ui_001",
+      "name": "Map Acquisition fixed right-click position",
+      "frame_bbox_px": [
+        404,
+        372,
+        417,
+        385
+      ],
+      "frame_bbox_norm": [
+        0.210417,
+        0.31,
+        0.217188,
+        0.320833
+      ],
+      "interaction_bbox_px": [
+        407,
+        375,
+        414,
+        382
+      ],
+      "interaction_bbox_norm": [
+        0.211979,
+        0.3125,
+        0.215625,
+        0.318333
+      ],
+      "center_px": [
+        410.5,
+        378.5
+      ],
+      "center_norm": [
+        0.213802,
+        0.315417
+      ],
+      "width_px": 7,
+      "height_px": 7,
+      "detection": {
+        "side_coverage": 1.0,
+        "border_area_ratio": 1.0,
+        "interior_ratio": 0.0,
+        "interior_span": 0.0,
+        "rectangularity": 0.765432,
+        "method": "enclosed_red_frame"
+      }
+    },
+    {
+      "tag": "ui_002",
+      "name": "Full-screen map",
+      "frame_bbox_px": [
+        437,
+        408,
+        537,
+        431
+      ],
+      "frame_bbox_norm": [
+        0.227604,
+        0.34,
+        0.279687,
+        0.359167
+      ],
+      "interaction_bbox_px": [
+        440,
+        411,
+        534,
+        428
+      ],
+      "interaction_bbox_norm": [
+        0.229167,
+        0.3425,
+        0.278125,
+        0.356667
+      ],
+      "center_px": [
+        487.0,
+        419.5
+      ],
+      "center_norm": [
+        0.253646,
+        0.349583
+      ],
+      "width_px": 94,
+      "height_px": 17,
+      "detection": {
+        "side_coverage": 1.0,
+        "border_area_ratio": 1.0,
+        "interior_ratio": 0.0,
+        "interior_span": 0.0,
+        "rectangularity": 0.936404,
+        "method": "enclosed_red_frame"
+      }
+    },
+    {
+      "tag": "ui_003",
+      "name": "Fixed Map Size",
+      "frame_bbox_px": [
+        1075,
+        680,
+        1088,
+        691
+      ],
+      "frame_bbox_norm": [
+        0.559896,
+        0.566667,
+        0.566667,
+        0.575833
+      ],
+      "interaction_bbox_px": [
+        1078,
+        683,
+        1085,
+        688
+      ],
+      "interaction_bbox_norm": [
+        0.561458,
+        0.569167,
+        0.565104,
+        0.573333
+      ],
+      "center_px": [
+        1081.5,
+        685.5
+      ],
+      "center_norm": [
+        0.563281,
+        0.57125
+      ],
+      "width_px": 7,
+      "height_px": 5,
+      "detection": {
+        "side_coverage": 1.0,
+        "border_area_ratio": 1.0,
+        "interior_ratio": 0.0,
+        "interior_span": 0.0,
+        "rectangularity": 0.730159,
+        "method": "enclosed_red_frame"
+      }
+    },
+    {
+      "tag": "ui_004",
+      "name": "Step Size",
+      "frame_bbox_px": [
+        869,
+        803,
+        976,
+        825
+      ],
+      "frame_bbox_norm": [
+        0.452604,
+        0.669167,
+        0.508333,
+        0.6875
+      ],
+      "interaction_bbox_px": [
+        872,
+        806,
+        973,
+        822
+      ],
+      "interaction_bbox_norm": [
+        0.454167,
+        0.671667,
+        0.506771,
+        0.685
+      ],
+      "center_px": [
+        922.5,
+        814.0
+      ],
+      "center_norm": [
+        0.480469,
+        0.678333
+      ],
+      "width_px": 101,
+      "height_px": 16,
+      "detection": {
+        "side_coverage": 1.0,
+        "border_area_ratio": 1.0,
+        "interior_ratio": 0.0,
+        "interior_span": 0.0,
+        "rectangularity": 0.934196,
+        "method": "enclosed_red_frame"
+      }
+    },
+    {
+      "tag": "ui_005",
+      "name": "Retract EBSD Detector After Acquisition",
+      "frame_bbox_px": [
+        1274,
+        871,
+        1288,
+        884
+      ],
+      "frame_bbox_norm": [
+        0.663542,
+        0.725833,
+        0.670833,
+        0.736667
+      ],
+      "interaction_bbox_px": [
+        1277,
+        874,
+        1285,
+        881
+      ],
+      "interaction_bbox_norm": [
+        0.665104,
+        0.728333,
+        0.669271,
+        0.734167
+      ],
+      "center_px": [
+        1281.0,
+        877.5
+      ],
+      "center_norm": [
+        0.667188,
+        0.73125
+      ],
+      "width_px": 8,
+      "height_px": 7,
+      "detection": {
+        "side_coverage": 1.0,
+        "border_area_ratio": 1.0,
+        "interior_ratio": 0.0,
+        "interior_span": 0.0,
+        "rectangularity": 0.777778,
+        "method": "enclosed_red_frame"
+      }
+    },
+    {
+      "tag": "ui_006",
+      "name": "Map Acquisition info",
+      "frame_bbox_px": [
+        800,
+        922,
+        1053,
+        992
+      ],
+      "frame_bbox_norm": [
+        0.416667,
+        0.768333,
+        0.548438,
+        0.826667
+      ],
+      "interaction_bbox_px": [
+        803,
+        925,
+        1050,
+        989
+      ],
+      "interaction_bbox_norm": [
+        0.418229,
+        0.770833,
+        0.546875,
+        0.824167
+      ],
+      "center_px": [
+        926.5,
+        957.0
+      ],
+      "center_norm": [
+        0.482552,
+        0.7975
+      ],
+      "width_px": 247,
+      "height_px": 64,
+      "detection": {
+        "side_coverage": 1.0,
+        "border_area_ratio": 1.0,
+        "interior_ratio": 0.0,
+        "interior_span": 0.0,
+        "rectangularity": 0.980772,
+        "method": "enclosed_red_frame"
+      }
+    },
+    {
+      "tag": "ui_007",
+      "name": "Map Acquisition Start",
+      "frame_bbox_px": [
+        1389,
+        924,
+        1443,
+        947
+      ],
+      "frame_bbox_norm": [
+        0.723437,
+        0.77,
+        0.751563,
+        0.789167
+      ],
+      "interaction_bbox_px": [
+        1392,
+        927,
+        1440,
+        944
+      ],
+      "interaction_bbox_norm": [
+        0.725,
+        0.7725,
+        0.75,
+        0.786667
+      ],
+      "center_px": [
+        1416.0,
+        935.5
+      ],
+      "center_norm": [
+        0.7375,
+        0.779583
+      ],
+      "width_px": 48,
+      "height_px": 17,
+      "detection": {
+        "side_coverage": 1.0,
+        "border_area_ratio": 1.0,
+        "interior_ratio": 0.0,
+        "interior_span": 0.0,
+        "rectangularity": 0.926316,
+        "method": "enclosed_red_frame"
+      }
+    }
+  ],
+  "controls": {
+    "ui_001": [
+      0.211979,
+      0.3125,
+      0.215625,
+      0.318333
+    ],
+    "ui_002": [
+      0.229167,
+      0.3425,
+      0.278125,
+      0.356667
+    ],
+    "ui_003": [
+      0.561458,
+      0.569167,
+      0.565104,
+      0.573333
+    ],
+    "ui_004": [
+      0.454167,
+      0.671667,
+      0.506771,
+      0.685
+    ],
+    "ui_005": [
+      0.665104,
+      0.728333,
+      0.669271,
+      0.734167
+    ],
+    "ui_006": [
+      0.418229,
+      0.770833,
+      0.546875,
+      0.824167
+    ],
+    "ui_007": [
+      0.725,
+      0.7725,
+      0.75,
+      0.786667
+    ]
+  }
+}

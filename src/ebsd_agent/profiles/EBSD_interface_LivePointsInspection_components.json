@@ -1,0 +1,281 @@
+{
+  "schema_version": "1.1",
+  "source_image": "EBSD_interface_LivePointsInspection.png",
+  "source_sha256": "d49438abdb4cd358af85d4021ca6e5d7f143a220f87e3eda2d574537e416525c",
+  "image_size": {
+    "width_px": 1920,
+    "height_px": 1200
+  },
+  "coordinate_convention": {
+    "origin": "top_left",
+    "pixel_bbox": "[left, top, right, bottom], right/bottom exclusive",
+    "normalized_bbox": "pixel coordinates divided by image width/height",
+    "tag_order": "top-to-bottom rows, then left-to-right"
+  },
+  "line_thickness_px": 3,
+  "component_count": 5,
+  "components": [
+    {
+      "tag": "ui_001",
+      "name": "Single Pattern Acquisition",
+      "frame_bbox_px": [
+        726,
+        122,
+        754,
+        149
+      ],
+      "frame_bbox_norm": [
+        0.378125,
+        0.101667,
+        0.392708,
+        0.124167
+      ],
+      "interaction_bbox_px": [
+        729,
+        125,
+        751,
+        146
+      ],
+      "interaction_bbox_norm": [
+        0.379688,
+        0.104167,
+        0.391146,
+        0.121667
+      ],
+      "center_px": [
+        740.0,
+        135.5
+      ],
+      "center_norm": [
+        0.385417,
+        0.112917
+      ],
+      "width_px": 22,
+      "height_px": 21,
+      "detection": {
+        "side_coverage": 1.0,
+        "border_area_ratio": 1.0,
+        "interior_ratio": 0.0,
+        "interior_span": 0.0,
+        "rectangularity": 0.913043,
+        "method": "enclosed_red_frame"
+      }
+    },
+    {
+      "tag": "ui_002",
+      "name": "Add Phases",
+      "frame_bbox_px": [
+        1470,
+        118,
+        1571,
+        144
+      ],
+      "frame_bbox_norm": [
+        0.765625,
+        0.098333,
+        0.818229,
+        0.12
+      ],
+      "interaction_bbox_px": [
+        1473,
+        121,
+        1568,
+        141
+      ],
+      "interaction_bbox_norm": [
+        0.767188,
+        0.100833,
+        0.816667,
+        0.1175
+      ],
+      "center_px": [
+        1520.5,
+        131.0
+      ],
+      "center_norm": [
+        0.791927,
+        0.109167
+      ],
+      "width_px": 95,
+      "height_px": 20,
+      "detection": {
+        "side_coverage": 1.0,
+        "border_area_ratio": 1.0,
+        "interior_ratio": 0.0,
+        "interior_span": 0.0,
+        "rectangularity": 0.943768,
+        "method": "enclosed_red_frame"
+      }
+    },
+    {
+      "tag": "ui_003",
+      "name": "Continually Pattern Acquisition",
+      "frame_bbox_px": [
+        726,
+        151,
+        754,
+        178
+      ],
+      "frame_bbox_norm": [
+        0.378125,
+        0.125833,
+        0.392708,
+        0.148333
+      ],
+      "interaction_bbox_px": [
+        729,
+        154,
+        751,
+        175
+      ],
+      "interaction_bbox_norm": [
+        0.379688,
+        0.128333,
+        0.391146,
+        0.145833
+      ],
+      "center_px": [
+        740.0,
+        164.5
+      ],
+      "center_norm": [
+        0.385417,
+        0.137083
+      ],
+      "width_px": 22,
+      "height_px": 21,
+      "detection": {
+        "side_coverage": 1.0,
+        "border_area_ratio": 1.0,
+        "interior_ratio": 0.0,
+        "interior_span": 0.0,
+        "rectangularity": 0.913043,
+        "method": "enclosed_red_frame"
+      }
+    },
+    {
+      "tag": "ui_004",
+      "name": null,
+      "frame_bbox_px": [
+        645,
+        858,
+        899,
+        893
+      ],
+      "frame_bbox_norm": [
+        0.335938,
+        0.715,
+        0.468229,
+        0.744167
+      ],
+      "interaction_bbox_px": [
+        648,
+        861,
+        896,
+        890
+      ],
+      "interaction_bbox_norm": [
+        0.3375,
+        0.7175,
+        0.466667,
+        0.741667
+      ],
+      "center_px": [
+        772.0,
+        875.5
+      ],
+      "center_norm": [
+        0.402083,
+        0.729583
+      ],
+      "width_px": 248,
+      "height_px": 29,
+      "detection": {
+        "side_coverage": 1.0,
+        "border_area_ratio": 1.0,
+        "interior_ratio": 0.0,
+        "interior_span": 0.0,
+        "rectangularity": 0.963613,
+        "method": "enclosed_red_frame"
+      }
+    },
+    {
+      "tag": "ui_005",
+      "name": "Phases analysis results",
+      "frame_bbox_px": [
+        647,
+        899,
+        792,
+        1000
+      ],
+      "frame_bbox_norm": [
+        0.336979,
+        0.749167,
+        0.4125,
+        0.833333
+      ],
+      "interaction_bbox_px": [
+        650,
+        902,
+        789,
+        997
+      ],
+      "interaction_bbox_norm": [
+        0.338542,
+        0.751667,
+        0.410938,
+        0.830833
+      ],
+      "center_px": [
+        719.5,
+        949.5
+      ],
+      "center_norm": [
+        0.37474,
+        0.79125
+      ],
+      "width_px": 139,
+      "height_px": 95,
+      "detection": {
+        "side_coverage": 1.0,
+        "border_area_ratio": 1.0,
+        "interior_ratio": 0.0,
+        "interior_span": 0.0,
+        "rectangularity": 0.982525,
+        "method": "enclosed_red_frame"
+      }
+    }
+  ],
+  "controls": {
+    "ui_001": [
+      0.379688,
+      0.104167,
+      0.391146,
+      0.121667
+    ],
+    "ui_002": [
+      0.767188,
+      0.100833,
+      0.816667,
+      0.1175
+    ],
+    "ui_003": [
+      0.379688,
+      0.128333,
+      0.391146,
+      0.145833
+    ],
+    "ui_004": [
+      0.3375,
+      0.7175,
+      0.466667,
+      0.741667
+    ],
+    "ui_005": [
+      0.338542,
+      0.751667,
+      0.410938,
+      0.830833
+    ]
+  }
+}

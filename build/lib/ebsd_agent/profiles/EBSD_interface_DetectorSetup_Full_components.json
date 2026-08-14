@@ -1,0 +1,125 @@
+{
+  "schema_version": "1.1",
+  "source_image": "EBSD_interface_DetectorSetup_Full.png",
+  "source_sha256": "5ed9946805437f6accc85df9ae95033236a6c5552735a160c0ec3aa565281dd4",
+  "image_size": {
+    "width_px": 1920,
+    "height_px": 1200
+  },
+  "coordinate_convention": {
+    "origin": "top_left",
+    "pixel_bbox": "[left, top, right, bottom], right/bottom exclusive",
+    "normalized_bbox": "pixel coordinates divided by image width/height",
+    "tag_order": "top-to-bottom rows, then left-to-right"
+  },
+  "line_thickness_px": 3,
+  "component_count": 2,
+  "components": [
+    {
+      "tag": "ui_001",
+      "name": "Flat-Field Calibration Run",
+      "frame_bbox_px": [
+        653,
+        662,
+        698,
+        683
+      ],
+      "frame_bbox_norm": [
+        0.340104,
+        0.551667,
+        0.363542,
+        0.569167
+      ],
+      "interaction_bbox_px": [
+        656,
+        665,
+        695,
+        680
+      ],
+      "interaction_bbox_norm": [
+        0.341667,
+        0.554167,
+        0.361979,
+        0.566667
+      ],
+      "center_px": [
+        675.5,
+        672.5
+      ],
+      "center_norm": [
+        0.351823,
+        0.560417
+      ],
+      "width_px": 39,
+      "height_px": 15,
+      "detection": {
+        "side_coverage": 1.0,
+        "border_area_ratio": 1.0,
+        "interior_ratio": 0.0,
+        "interior_span": 0.0,
+        "rectangularity": 0.915352,
+        "method": "enclosed_red_frame"
+      }
+    },
+    {
+      "tag": "ui_002",
+      "name": "CCD Camera - Move to Full Inserted Position Indicator",
+      "frame_bbox_px": [
+        790,
+        660,
+        1575,
+        1103
+      ],
+      "frame_bbox_norm": [
+        0.411458,
+        0.55,
+        0.820312,
+        0.919167
+      ],
+      "interaction_bbox_px": [
+        793,
+        663,
+        1572,
+        1100
+      ],
+      "interaction_bbox_norm": [
+        0.413021,
+        0.5525,
+        0.81875,
+        0.916667
+      ],
+      "center_px": [
+        1182.5,
+        881.5
+      ],
+      "center_norm": [
+        0.615885,
+        0.734583
+      ],
+      "width_px": 779,
+      "height_px": 437,
+      "detection": {
+        "side_coverage": 1.0,
+        "border_area_ratio": 1.348472,
+        "interior_ratio": 0.007505,
+        "interior_span": 0.478261,
+        "rectangularity": 0.996439,
+        "method": "enclosed_red_frame"
+      }
+    }
+  ],
+  "controls": {
+    "ui_001": [
+      0.341667,
+      0.554167,
+      0.361979,
+      0.566667
+    ],
+    "ui_002": [
+      0.413021,
+      0.5525,
+      0.81875,
+      0.916667
+    ]
+  }
+}
